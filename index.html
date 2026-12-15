@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="gelap">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SI-PERAK AI (DEEPAJAR SD)</title>
+  <meta name="description" content="SI-PERAK AI — penyusun perangkat ajar SD berbasis AI: RPP, Modul Ajar, Silabus, ATP, PROTA, PROSEM, Minggu Efektif, Jurnal Mengajar.">
+  <meta name="theme-color" content="#061436">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SI-PERAK AI">
+  <link rel="preload" href="./fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/style.css?v=1.0.0">
+  <script>try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'gelap'; } catch (e) { }</script>
+</head>
+<body>
+  <div id="wallpaper" aria-hidden="true"></div>
+  <div id="progres" aria-hidden="true"></div>
+
+  <div id="splash"><div style="display:grid;gap:16px;justify-items:center"><span class="logo-bulat"><svg class="ic" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span><div class="putar"></div></div></div>
+
+  <!-- ============ LOGIN ============ -->
+  <main id="login" hidden>
+    <section class="login-hero">
+      <div class="merek"><span class="logo-bulat" style="background:rgba(255,255,255,.14)"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b style="font-family:Bricolage;font-size:22px">SI-PERAK AI</b><div style="color:#C9D6FF;font-size:13px;font-weight:600">DEEPAJAR SD • Perangkat Ajar Cerdas</div></div></div>
+      <div>
+        <div class="ilustrasi" aria-hidden="true">
+          <span style="background:rgba(47,107,255,.55)"><svg class="ic lg"><use href="#i-file-text"/></svg>RPP</span><span style="background:rgba(122,92,255,.55)"><svg class="ic lg"><use href="#i-book-open"/></svg>Modul</span><span style="background:rgba(34,181,115,.5)"><svg class="ic lg"><use href="#i-list-checks"/></svg>Silabus</span><span style="background:rgba(255,184,0,.5)"><svg class="ic lg"><use href="#i-git-fork"/></svg>ATP</span>
+          <span style="background:rgba(255,122,47,.5)"><svg class="ic lg"><use href="#i-calendar-range"/></svg>PROTA</span><span style="background:rgba(47,107,255,.4)"><svg class="ic lg"><use href="#i-calendar-days"/></svg>PROSEM</span><span style="background:rgba(34,181,115,.4)"><svg class="ic lg"><use href="#i-calendar-check"/></svg>Efektif</span><span style="background:rgba(122,92,255,.45)"><svg class="ic lg"><use href="#i-notebook-pen"/></svg>Jurnal</span>
+          <span style="grid-column:span 4;background:rgba(255,255,255,.08);flex-direction:row"><svg class="ic"><use href="#i-sparkles"/></svg>Generate AI • CP & TP resmi dari referensi Admin</span>
+        </div>
+        <h1>Susun Perangkat Ajar Lebih Cepat</h1>
+        <p>Platform asisten AI terpadu untuk menyusun RPP, Modul Ajar, ATP, PROTA, PROSEM, dan Jurnal Mengajar secara praktis dan terstandar.</p>
+      </div>
+      <div class="baris chip-baris"><span class="chip-hero"><svg class="ic sm"><use href="#i-badge-check"/></svg><span id="loginKur">Kurikulum Mendalam</span> & Merdeka</span><span class="chip-hero"><svg class="ic sm"><use href="#i-printer"/></svg>Ekspor PDF, Word & Excel</span></div>
+    </section>
+    <section class="login-sisi">
+      <div style="width:100%;display:grid;justify-items:center;gap:18px">
+        <form class="login-kartu" id="fLogin" novalidate>
+          <div class="kepala"><div class="logo-sekolah" id="loginLogo"><svg class="ic lg"><use href="#i-landmark"/></svg></div><h2 id="loginSekolah">SD Negeri Pondok Kelor</h2><p class="sub">Silakan masuk menggunakan akun terdaftar Anda</p></div>
+          <div class="seg" style="width:100%;justify-content:space-between;margin-bottom:18px" role="tablist" aria-label="Masuk sebagai">
+            <button type="button" data-peran="Admin">Admin</button><button type="button" data-peran="Kepala Sekolah">Kepala Sekolah</button><button type="button" data-peran="Guru" class="aktif">Guru / Wali Kelas</button>
+          </div>
+          <div class="tumpuk" style="gap:14px">
+            <div class="medan"><label for="inUser">Username</label><input id="inUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Masukkan NIP atau username" required></div>
+            <div class="medan"><label for="inSandi">Kata Sandi</label><div class="isian-sandi"><input id="inSandi" name="sandi" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required><button type="button" class="btn-ikon" id="lihatSandi" aria-label="Tampilkan sandi"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+            <div id="loginGalat" class="peringatan bahaya" hidden></div>
+            <button class="btn btn-primer btn-blok" type="submit" style="min-height:50px;font-size:16px" data-sibuk="Masuk…">Masuk <svg class="ic"><use href="#i-arrow-right"/></svg></button>
+            <p style="text-align:center;margin:0;font-size:13.5px" class="redup">Lupa kata sandi? Hubungi Admin sekolah.</p>
+          </div>
+        </form>
+        <div class="footer" style="padding:0">@Copyright 2026 SD Negeri Pondok Kelor Kec. Sepatan Timur</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ APLIKASI ============ -->
+  <div id="shell" hidden>
+    <aside class="sidebar" aria-label="Menu utama">
+      <div class="side-merek"><span class="logo-bulat"><svg class="ic"><use href="#i-graduation-cap"/></svg></span><div><b>SI-PERAK AI</b><small>Perangkat Ajar Cerdas</small></div></div>
+      <nav class="side-nav" id="sideNav"></nav>
+      <div class="side-kaki"><div class="kur-kartu" id="kurKartu"></div><a class="nav-item" href="#/profil" data-menu="profil"><svg class="ic"><use href="#i-user-cog"/></svg><span>Profil & Akun</span></a><button class="nav-item" style="border:0;background:none;cursor:pointer;width:100%" id="btnKeluar"><svg class="ic"><use href="#i-log-out"/></svg><span>Keluar</span></button></div>
+    </aside>
+    <div class="lapis-menu" id="lapisMenu"></div>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn-ikon tombol-menu" id="btnMenu" aria-label="Buka menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+        <div class="topbar-judul" id="judulTop">Beranda</div>
+        <div class="cari"><svg class="ic sm"><use href="#i-search"/></svg><input id="cariGlobal" type="search" placeholder="Cari dokumen, mapel, materi…" aria-label="Cari dokumen"></div>
+        <div class="top-kanan">
+          <span class="chip-kur" id="chipKur">Kurikulum Aktif</span>
+          <span id="offline" class="lencana l-revisi" hidden><svg class="ic sm"><use href="#i-wifi-off"/></svg>Offline</span>
+          <a class="btn-ikon" href="#/perangkat?status=" id="btnNotif" aria-label="Notifikasi"><svg class="ic"><use href="#i-bell"/></svg><span class="titik" id="notifTitik" hidden></span></a>
+          <button class="btn-ikon" id="btnTema" aria-label="Ganti tema"></button>
+          <a class="profil-top" href="#/profil"><span class="avatar" id="avatar">?</span><span class="teks"><b id="namaTop"></b><span class="peran-chip" id="peranTop"></span></span></a>
+        </div>
+      </header>
+      <main class="konten" id="isi" tabindex="-1"></main>
+      <footer class="footer">@Copyright 2026 SD Negeri Pondok Kelor Kec. Sepatan Timur</footer>
+    </div>
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi bawah"></nav>
+  </div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="./js/config.js?v=1.0.0"></script>
+  <script src="./js/ikon.js?v=1.0.0"></script>
+  <script src="./js/skema.js?v=1.0.0" defer></script>
+  <script src="./js/inti.js?v=1.0.0" defer></script>
+  <script src="./js/render.js?v=1.0.0" defer></script>
+  <script src="./js/cetak.js?v=1.0.0" defer></script>
+  <script src="./js/halaman.js?v=1.0.0" defer></script>
+  <script src="./js/mulai.js?v=1.0.0" defer></script>
+</body>
+</html>
