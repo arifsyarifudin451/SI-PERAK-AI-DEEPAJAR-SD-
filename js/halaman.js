@@ -164,16 +164,23 @@ function wizData(ctx, el) {
       var cp = h[0], tp = h[1], pilihTp = perlu('tp'), sem = SKEMA.tpSemester(tp, m.semester), tampil = pilihTp ? tp : (W.jenis === 'silabus' || W.jenis === 'prosem' ? sem : tp);
       var s = '<div class="baris" style="justify-content:space-between"><h3>' + ic('file-text', 'sm') + 'Capaian Pembelajaran (dari Referensi)</h3>' + (cp.some(function (x) { return x.sumber === 'AI'; }) ? '<span class="lencana l-ai">Sumber: Referensi • disusun AI</span>' : '<span class="lencana l-belum">Sumber: Referensi Admin</span>') + '</div>' +
         (cp.length ? cp.map(function (x) { return '<p style="margin:6px 0">' + (x.elemen ? '<b>' + esc(x.elemen) + ':</b> ' : '') + esc(x.cp) + '</p>'; }).join('') : '<p class="redup" style="color:var(--merah)">Belum diisi Admin untuk ' + esc(m.mapel) + ' Fase ' + SKEMA.fase(m.kelas) + ' (' + esc(SKEMA.kur(m.kurikulum).nama) + ').</p>');
-      s += '<h3 style="margin-top:14px">' + ic('list-checks', 'sm') + 'Tujuan Pembelajaran ' + (pilihTp ? '— pilih yang dipakai' : '(' + tampil.length + ' TP' + (W.jenis === 'silabus' || W.jenis === 'prosem' ? ', ' + semesterNama(m.semester).toLowerCase() : '') + ')') + '</h3>';
+      s += '<h3 style="margin-top:14px">' + ic('list-checks', 'sm') + 'Tujuan Pembelajaran ' + (pilihTp ? '— pilih yang dipakai <small id="wTpOto" class="redup" style="font-weight:500"' + (W.tpManual ? ' hidden' : '') + '>(dicentang otomatis dari Referensi sesuai semester &amp; materi pokok)</small>' : '(' + tampil.length + ' TP' + (W.jenis === 'silabus' || W.jenis === 'prosem' ? ', ' + semesterNama(m.semester).toLowerCase() : '') + ')') + '</h3>';
       s += tampil.length ? (pilihTp ? '<div class="daftar-tp">' + tampil.map(function (t) { return '<label><input type="checkbox" data-tp value="' + esc(t.id) + '"' + (m.tpIds.indexOf(String(t.id)) > -1 ? ' checked' : '') + '><span>' + esc(t.tp) + '<br><small class="redup">' + esc([t.elemen, t.materi, t.jp ? t.jp + ' JP' : '', t.semester ? 'Smt ' + t.semester : ''].filter(String).join(' • ')) + '</small></span></label>'; }).join('') + '</div>' : '<ol style="margin:0;padding-left:20px;font-size:13.5px">' + tampil.map(function (t) { return '<li>' + esc(t.tp) + ' <span class="redup">(' + esc(t.jp || 0) + ' JP)</span></li>'; }).join('') + '</ol>') : '<p class="redup" style="color:var(--merah)">Belum diisi Admin. Kolom tujuan akan dibiarkan kosong dengan petunjuk.</p>';
       if (!cp.length || !tp.length) s += '<div class="peringatan info" style="margin-top:12px">' + ic('sparkles') + '<div><p><b>' + (!cp.length ? 'CP' + (tp.length ? '' : ' dan ATP/TP') : 'ATP/TP') + ' belum tersedia.</b> Penyedia AI dapat menyusunnya sesuai ' + (m.kurikulum === 'Merdeka' ? 'CP Kurikulum Merdeka (BSKAP 032/H/KR/2024)' : 'CP terbaru Kemendikdasmen (BSKAP 046/H/KR/2025)') + ', lalu otomatis tersimpan sebagai referensi bertanda <b>AI</b> untuk dipakai guru lain.</p>' +
         '<button type="button" class="btn btn-primer btn-sm" style="margin-top:8px" data-ai-ref="' + (!cp.length ? 'cptp' : 'tp') + '">' + ic('wand-sparkles', 'sm') + 'Buatkan ' + (!cp.length ? 'CP & ATP/TP' : 'ATP/TP') + ' dengan AI</button></div></div>';
       else if (cp.concat(tp).some(function (x) { return x.sumber === 'AI'; })) s += '<p class="sub" style="margin-top:10px">' + ic('sparkles', 'sm') + ' Sebagian referensi disusun AI — Admin dapat memeriksa dan menyuntingnya di menu Referensi.</p>';
       $('#wRef', el).innerHTML = s;
-      if (pilihTp) saranDariTp(tp);
+      if (pilihTp) { saranDariTp.tp = tp; if (!m.tpIds.length) autoTp(); saranDariTp(tp); }
     }).catch(function (e) { var b = $('#wRef', el); if (b) b.innerHTML = '<p class="redup">' + esc(e.message) + '</p>'; });
   }
   var saranAi = [];
+  /** TP dicentang otomatis dari Referensi (semester + Materi Pokok) selama guru belum mengubah pilihan sendiri. */
+  function autoTp() {
+    if (!perlu('tp') || W.tpManual) return;
+    m.tpIds = SKEMA.tpOtomatis(saranDariTp.tp || [], m.semester, m.materi).map(function (t) { return String(t.id); });
+    $$('[data-tp]', el).forEach(function (x) { x.checked = m.tpIds.indexOf(x.value) > -1; });
+    var cat = $('#wTpOto', el); if (cat) cat.hidden = !m.tpIds.length;
+  }
   function saranDariTp(tp) {
     var box = $('#materiSaran', el); if (!box) return;
     var pilih = $$('[data-tp]:checked', el).map(function (x) { return x.value; }), dariTp = [];
@@ -193,13 +200,15 @@ function wizData(ctx, el) {
   form.addEventListener('change', function (e) {
     baca();
     if (e.target.name === 'kelas') { $('#wFase', el).value = m.kelas ? 'Fase ' + SKEMA.fase(m.kelas) : '-'; var ms = form.querySelector('[name=mapel]'); if (ms) { ms.innerHTML = UI.opsi(mapelOpsi(m.kelas), m.mapel); m.mapel = ms.value; } m.tpIds = []; }
+    if (['kelas', 'mapel', 'semester'].indexOf(e.target.name) > -1) { W.tpManual = false; m.tpIds = []; }
+    if (e.target.name === 'materi') { autoTp(); saranDariTp(saranDariTp.tp); }
     if (e.target.name === 'mapel') { m.tpIds = []; var g = (BOOT.guruMapel || []).filter(function (x) { return String(x.kelas) === String(m.kelas) && x.mapel === m.mapel; })[0]; var jp = form.querySelector('[name=jpMinggu]'); if (g && jp && !jp.value) jp.value = g.jp_minggu; }
     if (['kelas', 'mapel', 'semester'].indexOf(e.target.name) > -1) muatRef();
   });
-  el.addEventListener('change', function (e) { if (e.target.matches('[data-tp]')) { baca(); saranDariTp(saranDariTp.tp); } });
+  el.addEventListener('change', function (e) { if (e.target.matches('[data-tp]')) { W.tpManual = true; var c = $('#wTpOto', el); if (c) c.hidden = true; baca(); saranDariTp(saranDariTp.tp); } });
   el.onclick = function (e) {
     var t;
-    if ((t = e.target.closest('[data-materi]'))) { form.materi.value = t.dataset.materi; baca(); UI.galatForm(form, null); return; }
+    if ((t = e.target.closest('[data-materi]'))) { form.materi.value = t.dataset.materi; baca(); autoTp(); UI.galatForm(form, null); return; }
     if ((t = e.target.closest('[data-ai-ref]'))) { aiRefWizard(t, t.dataset.airef || t.getAttribute('data-ai-ref')); return; }
     if ((t = e.target.closest('[data-ai-materi]'))) {
       baca(); if (!m.kelas || !m.mapel) { UI.toast('Pilih kelas dan mata pelajaran dulu.', 'warn'); return; }
@@ -214,7 +223,7 @@ function wizData(ctx, el) {
       if (perlu('materi') && !m.materi.trim()) galat.materi = 'Isi materi pokok';
       if (perlu('kelas') && W.jenis !== 'mef' && !m.kelas) galat.kelas = 'Pilih kelas';
       if (Object.keys(galat).length) { UI.galatForm(form, { fields: galat }); UI.toast('Lengkapi isian yang ditandai.', 'warn'); return; }
-      if (perlu('tp') && !m.tpIds.length && $$('[data-tp]', el).length) { UI.konfirmasi('Belum ada Tujuan Pembelajaran yang dipilih. Lanjut tanpa TP?', { ok: 'Lanjut' }).then(function (y) { if (y) { WIZ.langkah = 3; gambarWizard(ctx); } }); return; }
+      if (perlu('tp') && !m.tpIds.length && $$('[data-tp]', el).length) UI.toast('Tujuan Pembelajaran diambil otomatis dari Referensi.', 'ok');
       WIZ.langkah = 3; gambarWizard(ctx);
     }
   };
@@ -223,7 +232,7 @@ function wizData(ctx, el) {
 function wizProses(ctx, el) {
   var W = WIZ, J = SKEMA.JENIS[W.jenis], grup = J.grup || [], aiOk = BOOT.aiAktif;
   var baris = [['Menyusun identitas & mengambil referensi resmi (CP, TP, kalender)', 'susun']].concat(J.mode === 'ai' ? grup.map(function (g, i) { return ['AI menyusun: ' + g.map(function (id) { var b = SKEMA.bagian(W.jenis, id); return Render.judulBagian(W.jenis, b, W.meta.kurikulum); }).join(', '), 'g' + i]; }) : []);
-  el.innerHTML = '<h2 style="margin-bottom:6px">' + (J.mode === 'ai' ? 'Generate AI' : 'Susun otomatis') + '</h2><p class="sub" style="margin-bottom:16px">' + (J.mode === 'ai' ? 'Dokumen panjang disusun per bagian lewat beberapa panggilan AI berurutan. CP dan TP tetap dari referensi resmi.' : 'Dokumen disusun dari referensi Admin dan kalender pendidikan — tanpa AI, angka dapat dipertanggungjawabkan.') + '</p>' +
+  el.innerHTML = '<h2 style="margin-bottom:6px">' + (J.mode === 'ai' ? 'Generate AI' : 'Susun otomatis') + '</h2><p class="sub" style="margin-bottom:16px">' + (J.mode === 'ai' ? 'Dokumen panjang disusun per bagian lewat beberapa panggilan AI yang berjalan bersamaan. CP dan TP tetap dari referensi resmi.' : 'Dokumen disusun dari referensi Admin dan kalender pendidikan — tanpa AI, angka dapat dipertanggungjawabkan.') + '</p>' +
     (J.mode === 'ai' && !aiOk ? '<div class="peringatan" style="margin-bottom:14px">' + ic('triangle-alert') + '<p>Penyedia AI belum aktif (hubungi Admin). Bagian AI dapat diisi manual di langkah berikutnya.</p></div>' : '') +
     '<div class="proses-ai">' + baris.map(function (b) { return '<div class="langkah" data-l="' + b[1] + '">' + ic(b[1] === 'susun' ? 'database' : 'sparkles') + '<span>' + esc(b[0]) + '</span><span class="status lencana l-belum">Menunggu</span></div>'; }).join('') + '</div><div id="wPer"></div>' +
     '<div class="wiz-kaki"><button class="btn btn-sekunder" data-kembali>' + ic('arrow-left') + 'Ubah Data</button><button class="btn btn-primer" data-tinjau disabled>Tinjau & Sunting' + ic('arrow-right') + '</button></div>';
@@ -239,21 +248,27 @@ function wizProses(ctx, el) {
     }
   };
   tanda('susun', 'l-final', '<span class="putar" style="width:14px;height:14px;border-width:2px"></span> Memproses');
-  T('dok.susun', { jenis: W.jenis, meta: W.meta }).then(function (isi) {
+  var aiJalan = J.mode === 'ai' && aiOk, hasilAi = [], gagalPesan = '';
+  /* Bagian AI saling lepas (data resmi dihitung ulang di server tiap panggilan) → langsung dikerjakan paralel bersama penyusunan referensi,
+     maks. 3 panggilan sekaligus agar tidak terkena batas kuota penyedia AI. */
+  var antre = aiJalan ? grup.map(function (g, i) { return i; }) : [];
+  function kerja() {
+    if (!antre.length || batal || ctx.basi()) return Promise.resolve();
+    var i = antre.shift();
+    tanda('g' + i, 'l-ai', '<span class="putar" style="width:14px;height:14px;border-width:2px"></span> AI menulis…');
+    return T('ai.dok', { jenis: W.jenis, grup: i, meta: W.meta }, { batasMs: 240000 }).then(function (r) {
+      hasilAi[i] = r; tanda('g' + i, 'l-disahkan', ic('check', 'sm') + ' ' + esc(r.penyedia) + ' · ' + (r.ms / 1000).toFixed(1) + ' dtk');
+    }, function (e) { tanda('g' + i, 'l-revisi', 'Gagal — isi manual'); if (!gagalPesan) { gagalPesan = e.message; UI.toast(e.message, 'bad'); } }).then(kerja);
+  }
+  var susun = T('dok.susun', { jenis: W.jenis, meta: W.meta }).then(function (isi) {
     W.isi = isi; tanda('susun', 'l-disahkan', ic('check', 'sm') + ' Selesai');
     if (isi.peringatan && isi.peringatan.length) $('#wPer', el).innerHTML = '<div class="peringatan" style="margin-top:14px">' + ic('triangle-alert') + '<div>' + isi.peringatan.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></div>';
-    if (J.mode !== 'ai' || !aiOk) { grup.forEach(function (g, i) { tanda('g' + i, 'l-belum', 'Isi manual'); }); return; }
-    return grup.reduce(function (pr, g, i) {
-      return pr.then(function () {
-        if (batal || ctx.basi()) return;
-        tanda('g' + i, 'l-ai', '<span class="putar" style="width:14px;height:14px;border-width:2px"></span> AI menulis…');
-        return T('ai.dok', { jenis: W.jenis, grup: i, meta: isi.meta }, { batasMs: 240000 }).then(function (r) {
-          Object.assign(W.isi.bagian, r.bagian); W.isi.ai = (W.isi.ai || []).concat([{ g: i, penyedia: r.penyedia, model: r.model }]);
-          tanda('g' + i, 'l-disahkan', ic('check', 'sm') + ' ' + esc(r.penyedia) + ' · ' + (r.ms / 1000).toFixed(1) + ' dtk');
-        }, function (e) { tanda('g' + i, 'l-revisi', 'Gagal — isi manual'); UI.toast(e.message, 'bad'); });
-      });
-    }, Promise.resolve());
-  }).then(function () { var b = $('[data-tinjau]', el); if (b && W.isi) b.disabled = false; }, function (e) { tanda('susun', 'l-revisi', 'Gagal'); UI.galat(e); });
+    if (!aiJalan) grup.forEach(function (g, i) { tanda('g' + i, 'l-belum', 'Isi manual'); });
+  }, function (e) { batal = true; tanda('susun', 'l-revisi', 'Gagal'); throw e; });
+  Promise.all([susun, Promise.all(aiJalan ? [kerja(), kerja(), kerja()] : [])]).then(function () {
+    hasilAi.forEach(function (r, i) { if (!r) return; Object.assign(W.isi.bagian, r.bagian); W.isi.ai = (W.isi.ai || []).concat([{ g: i, penyedia: r.penyedia, model: r.model }]); });
+    var b = $('[data-tinjau]', el); if (b && W.isi) b.disabled = false;
+  }, function (e) { UI.galat(e); });
 }
 
 /* ============================== EDITOR ============================== */
@@ -296,6 +311,39 @@ function gambarPratinjau() {
   var a4 = $('#a4', ED.ctx.el); if (!a4) return;
   a4.innerHTML = Render.dokumen(ED.dok, { cfg: BOOT.cfg, kop: ED.kop || { logoKiri: urlGambar(BOOT.cfg.logoKiri, 300), logoKanan: urlGambar(BOOT.cfg.logoKanan, 300) }, ttd: ED.ttd || '' });
   if (window.qrcode) Render.pasangQr(a4); else muatSkrip('vendor/qrcode.js').then(function () { Render.pasangQr(a4); }).catch(function () { });
+  if (ED.dok.jenis === 'mef') pecahHalaman(a4);   // Minggu Efektif: pratinjau per lembar A4 lanskap
+}
+/** Pecah isi pratinjau menjadi beberapa lembar seukuran kertas (tabel/daftar panjang dilanjutkan di lembar berikutnya). */
+function pecahHalaman(wrap) {
+  var asal = wrap.querySelector('.a4:not(.sampul)'); if (!asal || !asal.offsetHeight) return;
+  var z = wrap.style.zoom; wrap.style.zoom = 1;
+  var cs = getComputedStyle(asal), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+  var probe = asal.cloneNode(false); wrap.appendChild(probe); var batas = probe.offsetHeight - pt - pb; probe.remove();
+  var blok = Array.prototype.slice.call(asal.children), hal = asal.cloneNode(false); asal.parentNode.replaceChild(hal, asal);
+  function tinggi(p) { var l = p.lastElementChild; return l ? l.offsetTop + l.offsetHeight + (parseFloat(getComputedStyle(l).marginBottom) || 0) - pt : 0; }
+  function baru() { var p = hal.cloneNode(false); hal.parentNode.insertBefore(p, hal.nextSibling); hal = p; }
+  function wadah(b) { var w = b.querySelector('table.dt tbody') || b.querySelector('ol, ul'); return w && w.children.length > 1 ? w : null; }
+  var aman = 400;
+  while (blok.length && aman--) {
+    var b = blok.shift(); hal.appendChild(b);
+    if (tinggi(hal) <= batas) continue;
+    var w = wadah(b), sendiri = hal.children.length === 1;
+    if (w) {
+      var lanjut = b.cloneNode(true), wl = lanjut.querySelector(w.tagName === 'TBODY' ? 'table.dt tbody' : 'ol, ul'); wl.innerHTML = '';
+      while (w.children.length > 1 && tinggi(hal) > batas) wl.insertBefore(w.lastElementChild, wl.firstChild);
+      if (tinggi(hal) <= batas && !(wl.children.length === 1 && !sendiri)) {   // jangan sisakan 1 baris sendirian di lembar berikutnya
+        if (wl.children.length) {
+          lanjut.removeAttribute('id'); var h = lanjut.querySelector('h3'); if (h) h.textContent += ' (lanjutan)';
+          if (w.tagName === 'OL') wl.setAttribute('start', (parseInt(w.getAttribute('start'), 10) || 1) + w.children.length);
+          blok.unshift(lanjut); baru();
+        }
+        continue;
+      }
+      while (wl.firstChild) w.appendChild(wl.firstChild);
+    }
+    if (!sendiri) { hal.removeChild(b); baru(); blok.unshift(b); }
+  }
+  wrap.style.zoom = z;
 }
 var gambarPratinjauNanti = debounce(gambarPratinjau, 250);
 function muatAsetPratinjau() { Cetak.aset(ED.dok).then(function (a) { if (!ED) return; ED.kop = a.kop; ED.ttd = a.ttd; gambarPratinjau(); }).catch(function () { }); }
@@ -438,8 +486,18 @@ function formJurnal(j) {
     '<div class="medan penuh"><label>Hasil / Catatan Pembelajaran</label><textarea name="hasil" rows="2">' + esc(j.hasil || '') + '</textarea></div>' +
     '<div class="medan penuh"><label>Tindak Lanjut</label><textarea name="tindak_lanjut" rows="2" placeholder="mis. remedial untuk 3 siswa">' + esc(j.tindak_lanjut || '') + '</textarea></div></form>',
     kaki: '<button class="btn btn-sekunder" data-tutup>Batal</button><button class="btn btn-primer" data-ok>' + ic('save') + 'Simpan Jurnal</button>' });
-  var f = $('#fJur', m.el);
-  f.kelas.onchange = function () { f.mapel.innerHTML = UI.opsi(mapelOpsi(f.kelas.value), f.mapel.value); };
+  var f = $('#fJur', m.el), oto = {};
+  /* Isi otomatis Materi, TP, dan Kegiatan dari rencana Referensi (ATP/TP + Kalender) — hanya kolom yang kosong / masih hasil otomatis. */
+  function saranJurnal() {
+    if (!f.tanggal.value || !f.kelas.value || !f.mapel.value) return;
+    Q('jurnal.saran', { tanggal: f.tanggal.value, kelas: f.kelas.value, mapel: f.mapel.value }).then(function (s) {
+      if (!s || !m.el.isConnected) return;
+      ['materi', 'tujuan', 'kegiatan'].forEach(function (k) { var el = f[k]; if (s[k] && (!el.value.trim() || el.value === oto[k])) { el.value = s[k]; oto[k] = s[k]; } });
+    }).catch(function () { });
+  }
+  f.kelas.onchange = function () { f.mapel.innerHTML = UI.opsi(mapelOpsi(f.kelas.value), f.mapel.value); saranJurnal(); };
+  f.mapel.onchange = f.tanggal.onchange = saranJurnal;
+  if (!j.id) saranJurnal();
   m.el.querySelector('[data-ok]').onclick = function (ev) {
     var d = UI.dataForm(f); d.id = j.id || ''; d.status_tl = j.status_tl || '';
     UI.sibuk(ev.currentTarget, function () { return T('jurnal.simpan', { row: d }, { lengkap: true }).then(function (r) { m.tutup(); UI.toast(r.message, 'ok'); if (Router.id === 'jurnal') Router.muatUlang(); }); }).catch(function (e) { UI.galatForm(f, e); UI.galat(e); });

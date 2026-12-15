@@ -4,7 +4,7 @@
    · Sesi (login 1 panggilan, F5 tanpa menunggu) · Router instan · UI (toast, modal) · Tema · PWA
    ===================================================================== */
 var CFG = window.CONFIG || {};
-var VERSI = '1.1.1';
+var VERSI = '1.2.0';
 /* ------------------------------ util ------------------------------ */
 function $(s, el) { return (el || document).querySelector(s); }
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
@@ -35,8 +35,10 @@ function ikonJenis(j, ukuran) { var J = SKEMA.JENIS[j] || { ikon: 'file-text', w
 
 /* ------------------------------ API ------------------------------ */
 var BACA = {};
+/* Aksi yang tidak mengubah data (tetapi tidak boleh diulang otomatis karena memanggil AI) — tidak mengosongkan cache. */
+var TANPA_UBAH = { 'ai.dok': 1, 'ai.materi': 1 };
 function aksiBaca(d) { d.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; }); }
-aksiBaca('publik.info dok.verifikasi auth.boot dash.data dok.list dok.get dok.susun ref.list mef.hitung jurnal.list lap.jurnal lap.kelengkapan user.list cfg.get aset.kop aset.ttd sis.status ai.list ai.katalog');
+aksiBaca('publik.info dok.verifikasi auth.boot dash.data dok.list dok.get dok.susun ref.list mef.hitung jurnal.list lap.jurnal lap.kelengkapan user.list cfg.get aset.kop aset.ttd sis.status ai.list ai.katalog mef.kaldik jurnal.saran');
 function ApiError(code, message, fields) { this.code = code || 'SERVER'; this.message = message || 'Terjadi kesalahan.'; this.fields = fields || null; }
 ApiError.prototype = Object.create(Error.prototype);
 var API = {
@@ -55,7 +57,7 @@ var API = {
         if (er.code === 'AUTH_REQUIRED' && action !== 'auth.login') Sesi.berakhir(er.message);
         throw new ApiError(er.code, er.message, er.fields || res.data);
       }
-      if (!BACA[action] && action !== 'batch') Data.setelahTulis(o.sesudah, res.sesudah);
+      if (!BACA[action] && !TANPA_UBAH[action] && action !== 'batch') Data.setelahTulis(o.sesudah, res.sesudah);
       return o.lengkap ? res : res.data;
     }, function (err) { if (!o.diam) Muat.selesai(); throw err instanceof ApiError ? err : new ApiError('JARINGAN', (err && err.message) || 'Koneksi gagal.'); });
   },

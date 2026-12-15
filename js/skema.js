@@ -63,7 +63,11 @@ var SKEMA = (function () {
 
   /* Kelas: tingkat 1–6 + rombel paralel (1A, 1B, 1C, …). Data lama tanpa rombel ('4') tetap dikenali. */
   var ROMBEL = []; [1, 2, 3, 4, 5, 6].forEach(function (k) { ['A', 'B', 'C'].forEach(function (r) { ROMBEL.push(k + r); }); });
-  function tingkat(kelas) { return parseInt(String(kelas || ''), 10) || 0; }
+  function tingkat(kelas) {   // '4', '4A', 'Kelas 4', 'IV A' → 4
+    var t = String(kelas || ''), d = t.match(/\d+/); if (d) return parseInt(d[0], 10) || 0;
+    var r = t.trim().toUpperCase().replace(/^KELAS\s+/, '').match(/^(VI|IV|V|III|II|I)\b/);
+    return r ? { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }[r[1]] : 0;
+  }
   function rombel(kelas) { var m = String(kelas || '').match(/^\s*\d+\s*([A-Za-z]+)/); return m ? m[1].toUpperCase() : ''; }
   function fase(kelas) { var k = tingkat(kelas); return k <= 2 ? 'A' : k <= 4 ? 'B' : 'C'; }
   function romawi(n) { var r = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][tingkat(n)]; return r ? r + (rombel(n) ? ' ' + rombel(n) : '') : String(n || ''); }
@@ -358,9 +362,28 @@ var SKEMA = (function () {
   }
 
   /* ---------------------- Penyusun deterministik ---------------------- */
+  /** Pencocokan referensi yang toleran: huruf besar/kecil, spasi & tanda baca, "Kurikulum …", "Fase …", "Kelas …". */
+  function normTeks(x) { return String(x == null ? '' : x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function samaKur(a, b) { var f = function (x) { return normTeks(x).replace(/^kurikulum /, ''); }; return f(a) === f(b); }
+  function samaFase(a, b) { var f = function (x) { return normTeks(x).replace(/^fase /, ''); }; return f(a) === f(b); }
+  function cocokCp(c, o) { return samaKur(c.kurikulum, o.kurikulum) && normTeks(c.mapel) === normTeks(o.mapel) && samaFase(c.fase, fase(o.kelas)); }
   function cocokTp(tp, o) {
     var kls = String(tp.kelas || '').trim();
-    return tp.kurikulum === o.kurikulum && tp.mapel === o.mapel && (kls ? tingkat(kls) === tingkat(o.kelas) : tp.fase === fase(o.kelas));
+    return samaKur(tp.kurikulum, o.kurikulum) && normTeks(tp.mapel) === normTeks(o.mapel) && (kls ? tingkat(kls) === tingkat(o.kelas) : samaFase(tp.fase, fase(o.kelas)));
+  }
+  /** TP otomatis bila guru tidak memilih: TP semester ini yang sesuai Materi Pokok; bila tak ada yang sesuai, semua TP semester ini. */
+  function tpOtomatis(tpRows, smt, materi) {
+    var sem = tpSemester(tpRows, smt); if (!sem.length) sem = urutTp(tpRows);
+    var buang = { dan: 1, atau: 1, yang: 1, dengan: 1, untuk: 1, pada: 1, dalam: 1, serta: 1, dari: 1, materi: 1, peserta: 1, didik: 1, murid: 1 };
+    var kata = normTeks(materi).split(' ').filter(function (w) { return w.length > 2 && !buang[w]; });
+    if (!kata.length) return sem;
+    function pilih(rows) {
+      var skor = rows.map(function (t) { var h = ' ' + normTeks([t.materi, t.tp, t.elemen].join(' ')) + ' '; return kata.filter(function (w) { return h.indexOf(w) > -1; }).length; });
+      var maks = Math.max.apply(null, [0].concat(skor)); if (!maks) return [];
+      return rows.filter(function (t, i) { return skor[i] >= Math.max(1, Math.ceil(maks / 2)); });
+    }
+    var cocok = pilih(sem); if (!cocok.length) cocok = pilih(urutTp(tpRows));
+    return cocok.length ? cocok : sem;
   }
   function urutTp(a) { return a.slice().sort(function (x, y) { return (Number(x.urutan) || 999) - (Number(y.urutan) || 999); }); }
   /** Bagi TP ke semester: kolom semester bila diisi; bila kosong, separuh pertama → semester 1. */
@@ -422,6 +445,23 @@ var SKEMA = (function () {
         'Minggu Efektif = Hari Efektif Belajar ÷ ' + mef.hariBelajar + ' hari belajar per minggu. Satu hari dihitung satu kategori (tanpa hitung ganda).']
     };
   }
+  /**
+   * Rencana jurnal per minggu efektif dari Referensi: TP dialokasikan berurutan ke minggu efektif (sama seperti PROSEM),
+   * minggu sisa = asesmen sumatif/remedial/pengayaan. Hasil: [{ mulai, selesai, tp, materi, jp, sisa }]
+   */
+  function rencanaJurnal(tpRows, mef, jpMinggu) {
+    if (!mef || !mef.ok) return [];
+    var jpm = Number(jpMinggu) || 0, hb = mef.hariBelajar === 6 ? 6 : 5, minggu = [];
+    mef.bulan.forEach(function (b) { b.pekan.forEach(function (p) { if (p.efektif) minggu.push(p.mulai); }); });
+    var tp = urutTp(tpRows), out = [], pos = 0;
+    var akhir = function (m) { var d = new Date(tgl(m) + (hb - 1) * 864e5); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); };
+    tp.forEach(function (t) {
+      var jp = Number(t.jp) || 0, butuh = jpm ? Math.max(1, Math.ceil(jp / jpm)) : 1;
+      for (var k = 0; k < butuh && pos < minggu.length; k++, pos++) out.push({ mulai: minggu[pos], selesai: akhir(minggu[pos]), tp: t.tp, materi: t.materi || '', jp: jpm || jp, ke: k + 1, dari: butuh });
+    });
+    for (; pos < minggu.length; pos++) out.push({ mulai: minggu[pos], selesai: akhir(minggu[pos]), tp: '', materi: tp.length ? 'Asesmen sumatif / remedial / pengayaan' : '', jp: jpm, sisa: true });
+    return out;
+  }
   function susunJurnal(rows) {
     return { jurnal: rows.slice().sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : (Number(a.jam_ke) || 0) - (Number(b.jam_ke) || 0); }).map(function (j) {
       return { tanggal: tglIndo(j.tanggal), kelas: j.kelas, jam: j.jam_ke, mapel: j.mapel, materi: [j.materi, j.tujuan].filter(String).join(' — '), kegiatan: j.kegiatan,
@@ -456,7 +496,7 @@ var SKEMA = (function () {
     KURIKULUM: KURIKULUM, MAPEL: MAPEL, BULAN: BULAN, JENIS: JENIS, URUTAN: URUTAN, JENIS_KAL: JENIS_KAL, KAL: KAL, WARNA_AKHIR_PEKAN: WARNA_AKHIR_PEKAN, KOLOM_ANALISIS: KOLOM_ANALISIS, ROMBEL: ROMBEL,
     jenisKal: jenisKal, tingkat: tingkat, rombel: rombel, kaldik: kaldik, teksRentang: teksRentang, parseTglIndo: parseTglIndo, tebakJenis: tebakJenis, kategoriHari: kategoriHari,
     fase: fase, romawi: romawi, kur: kur, tgl: tgl, iso: iso, tglIndo: tglIndo, rentangSemester: rentangSemester,
-    mingguEfektif: mingguEfektif, cocokTp: cocokTp, urutTp: urutTp, tpSemester: tpSemester,
+    mingguEfektif: mingguEfektif, cocokTp: cocokTp, cocokCp: cocokCp, rencanaJurnal: rencanaJurnal, tpOtomatis: tpOtomatis, normTeks: normTeks, urutTp: urutTp, tpSemester: tpSemester,
     susunAtp: susunAtp, susunProta: susunProta, susunProsem: susunProsem, susunMef: susunMef, susunJurnal: susunJurnal,
     identitas: identitas, labelIdentitas: labelIdentitas, bentukAi: bentukAi, bagian: bagian
   };

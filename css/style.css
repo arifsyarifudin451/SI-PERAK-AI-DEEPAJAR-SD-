@@ -279,7 +279,7 @@ a.daftar-item:hover b { color: var(--primer); }
 .a4 .verif { display: flex; gap: 10px; align-items: center; margin-top: 18px; font-size: 8.5pt; color: #4B5563; }
 .a4 .verif canvas, .a4 .verif img { width: 64px; height: 64px; }
 .a4.sampul { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding-top: 30mm; padding-bottom: 24mm; }
-.a4.sampul .logo-s { display: flex; gap: 22px; justify-content: center; } .a4.sampul .logo-s img { width: 90px; height: 90px; object-fit: contain; }
+.a4.sampul .logo-s { display: flex; gap: 22px; justify-content: center; } .a4.sampul .logo-s img { width: 110px; height: 110px; object-fit: contain; }
 .a4.sampul h1 { font-size: 24pt; font-weight: 800; margin: 18px 0 6px; } .a4.sampul .pend { font-size: 11pt; color: #374151; }
 .a4.sampul .info { border: 2px solid #1F2A44; border-radius: 12px; padding: 16px 26px; display: inline-grid; grid-template-columns: auto auto auto; gap: 4px 10px; text-align: left; font-size: 12pt; margin: 22px 0; }
 .a4.sampul .bawah b { display: block; font-size: 14pt; } .a4.sampul .bawah span { font-size: 10pt; color: #374151; }
@@ -439,3 +439,5 @@ table.analisis td:nth-child(2) { white-space: nowrap; }
 @media (max-width: 1100px) { .kaldik-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .kaldik-grid { grid-template-columns: 1fr; } .dropdown { position: fixed; left: 12px; right: 12px; top: 62px; min-width: 0; } }
 @media (max-width: 900px) { .topbar-judul { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .top-kanan { flex-shrink: 0; gap: 2px; } .profil-top { padding: 2px; } }
+/* Tabel berkolom banyak (Analisis Minggu Efektif, 21 kolom) muat dalam A4 lanskap */
+.a4 table.dt.rapat { font-size: 7.5pt; table-layout: fixed; } .a4 table.dt.rapat th, .a4 table.dt.rapat td { padding: 3px 2px; overflow-wrap: anywhere; hyphens: auto; } .a4 table.dt.rapat th { font-size: 7pt; }

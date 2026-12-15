@@ -84,8 +84,8 @@ var Cetak = {
     }
   },
   _sampul: function (c, dok, cfg, kop) {
-    var d = c.d, W = c.W, H = c.H, bs = this.bersih, isi = dok.isi, m = isi.meta || {}, id = isi.identitas || {}, K = SKEMA.kur(dok.kurikulum || m.kurikulum), y = c.M + 12, t = 30;
-    var logos = [kop.logoKiri, kop.logoKanan].filter(Boolean), x0 = W / 2 - (logos.length * t + (logos.length - 1) * 8) / 2;
+    var d = c.d, W = c.W, H = c.H, bs = this.bersih, isi = dok.isi, m = isi.meta || {}, id = isi.identitas || {}, K = SKEMA.kur(dok.kurikulum || m.kurikulum), y = c.M + 12, t = 36;
+    var logos = [kop.logoKanan || kop.logoKiri].filter(Boolean), x0 = W / 2 - (logos.length * t + (logos.length - 1) * 8) / 2;
     logos.forEach(function (l, i) { try { d.addImage(l, Cetak.fmtGambar(l), x0 + i * (t + 8), y, t, t); } catch (e) { } });
     y += logos.length ? t + 16 : 10;
     d.setFont('helvetica', 'bold').setFontSize(22).setTextColor(17, 24, 39);
@@ -174,8 +174,9 @@ var Cetak = {
     $$('img,[data-qr]', div).forEach(function (x) { x.remove(); });
     return '<div style="font-family:Arial;font-size:11pt">' + div.innerHTML + '</div>';
   },
-  _salinHtml: function (html, teks, namaDoc) {
-    var dok = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"></head><body>' + html + '</body></html>';
+  _salinHtml: function (html, teks, namaDoc, lanskap) {
+    var hal = lanskap ? '<style>@page Lanskap{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:1.4cm}div.Lanskap{page:Lanskap}</style>' : '';
+    var dok = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' + hal + '</head><body>' + (lanskap ? '<div class="Lanskap">' + html + '</div>' : html) + '</body></html>';
     var unduh = function () { var b = new Blob(['﻿', dok], { type: 'application/msword' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = Cetak.namaBerkas(namaDoc, 'doc'); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); };
     var berhasil = function () { var m = UI.modal({ judul: 'Tersalin ke papan klip', isi: '<p>Buka Microsoft Word / Google Docs lalu tekan <b>Ctrl+V</b> (HP: tahan lalu <b>Tempel</b>). Tabel dan format ikut tersalin.</p>', kaki: '<button class="btn btn-sekunder" data-unduh>' + ic('download') + 'Unduh .doc</button><button class="btn btn-primer" data-tutup>Selesai</button>' }); m.el.querySelector('[data-unduh]').onclick = unduh; };
     if (navigator.clipboard && window.ClipboardItem) {
@@ -192,7 +193,7 @@ var Cetak = {
   wordDokumen: function (dok) {
     var cfg = BOOT.cfg, html = Render.dokumen(dok, { cfg: cfg, kop: {} });
     var div = document.createElement('div'); div.innerHTML = html; var sampul = div.querySelector('.sampul'); if (sampul) sampul.remove();
-    return this._salinHtml(this._inlineWord(div.innerHTML), div.innerText, dok.judul || 'dokumen');
+    return this._salinHtml(this._inlineWord(div.innerHTML), div.innerText, dok.judul || 'dokumen', dok.jenis === 'mef');
   },
   wordTabel: function (o) {
     var html = '<h3 style="text-align:center">' + esc(o.judul) + '</h3>' + (o.sub ? '<p style="text-align:center">' + esc(o.sub) + '</p>' : '') + '<table class="dt"><thead><tr>' + o.kolom.map(function (k) { return '<th>' + esc(k[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +

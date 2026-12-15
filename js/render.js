@@ -21,7 +21,7 @@ var Render = {
       return '<table class="kv">' + kunci.filter(function (k) { return v[k[0]] !== undefined; }).map(function (k) { return '<tr><td>' + esc(k[1]) + '</td><td>:</td><td style="white-space:pre-line">' + esc(v[k[0]]) + '</td></tr>'; }).join('') + '</table>';
     }
     if (b.tipe === 'tabel') {
-      return '<table class="dt"><thead><tr>' + b.kolom.map(function (k) { return '<th style="width:' + k[2] + '%">' + esc(k[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      return '<table class="dt' + (b.kolom.length > 12 ? ' rapat' : '') + '"><thead><tr>' + b.kolom.map(function (k) { return '<th style="width:' + k[2] + '%">' + esc(k[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         v.map(function (r) { return '<tr>' + b.kolom.map(function (k) { return '<td>' + esc(r[k[0]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     if (b.tipe === 'jadwal') return this.jadwal(v);
@@ -47,7 +47,8 @@ var Render = {
   sampul: function (dok, cfg, kop) {
     var m = dok.isi.meta || {}, id = dok.isi.identitas || {}, K = SKEMA.kur(dok.kurikulum || m.kurikulum), J = SKEMA.JENIS[dok.jenis];
     var info = [['Mata Pelajaran', id.mapel], ['Kelas / Fase', id.kelas], ['Semester', id.semester], ['Tahun Pelajaran', id.tahun]].filter(function (x) { return x[1]; });
-    return '<div class="a4 sampul' + (J.orientasi === 'l' ? ' lanskap' : '') + '"><div><div class="logo-s">' + (kop && kop.logoKiri ? '<img alt="" src="' + kop.logoKiri + '">' : '') + (kop && kop.logoKanan ? '<img alt="" src="' + kop.logoKanan + '">' : '') + '</div>' +
+    var logoSampul = kop && (kop.logoKanan || kop.logoKiri);   // sampul: satu logo saja = logo sekolah (logo kanan)
+    return '<div class="a4 sampul' + (J.orientasi === 'l' ? ' lanskap' : '') + '"><div><div class="logo-s">' + (logoSampul ? '<img alt="" src="' + logoSampul + '">' : '') + '</div>' +
       '<h1>' + esc(this.judulDok(dok)) + '</h1><div class="pend">' + esc(K.nama + ' — ' + K.pendekatan) + '</div>' + (m.materi ? '<div class="pend" style="margin-top:6px;font-weight:700">' + esc(m.materi) + '</div>' : '') + '</div>' +
       '<div class="info">' + info.map(function (x) { return '<span>' + esc(x[0]) + '</span><span>:</span><b>' + esc(x[1]) + '</b>'; }).join('') + '</div>' +
       '<div class="bawah"><span>Disusun oleh:</span><b>' + esc(dok.pemilik_nama || id.guru || '') + '</b><span>' + (dok._nipGuru ? 'NIP. ' + esc(dok._nipGuru) : '') + '</span>' +
