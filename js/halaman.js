@@ -587,7 +587,8 @@ Router.daftar('referensi', {
       html += '<div class="alat"><div class="cari cari-tbl" style="max-width:none">' + ic('search') + '<input data-cari placeholder="Cari ' + esc(D.judul.toLowerCase()) + '…"></div><button class="btn btn-primer btn-sm" data-tambah>' + ic('plus', 'sm') + 'Tambah</button>' +
         (tab === 'cp' || tab === 'tp' ? '<button class="btn btn-kuning btn-sm" data-ai-gen>' + ic('wand-sparkles', 'sm') + 'Generate ' + (tab === 'cp' ? 'CP' : 'ATP/TP') + ' dengan AI</button>' : '') +
         (tab === 'kal' ? '<button class="btn btn-kuning btn-sm" data-kaldik>' + ic('file-spreadsheet', 'sm') + 'Impor Kaldik Resmi (.xlsx)</button><a class="btn btn-sekunder btn-sm" href="#/minggu-efektif?tab=kalender">' + ic('calendar-days', 'sm') + 'Lihat Format Resmi</a>' : '') +
-        (tab !== 'gm' ? '<button class="btn btn-sekunder btn-sm" data-impor>' + ic('upload', 'sm') + 'Impor Excel / Tempel</button><button class="btn btn-sekunder btn-sm" data-templat>' + ic('download', 'sm') + 'Templat</button>' : '') + '</div>';
+        (tab !== 'gm' ? '<button class="btn btn-sekunder btn-sm" data-impor>' + ic('upload', 'sm') + 'Impor Excel / Tempel</button><button class="btn btn-sekunder btn-sm" data-templat>' + ic('download', 'sm') + 'Templat</button>' : '') +
+        (rows.length ? '<button class="btn btn-merah btn-sm" data-hapus-semua>' + ic('trash-2', 'sm') + 'Hapus Semua</button>' : '') + '</div>';
       if (tab === 'kal') html += '<div class="peringatan info" style="margin-bottom:12px">' + ic('info') + '<div><p>Kategori mengikuti legenda <b>Kalender Pendidikan resmi Dinas Pendidikan</b>. Unggah berkas Kaldik Disdik (.xlsx) dengan tombol <b>Impor Kaldik Resmi</b>; tanggal pada Rincian Kalender terbaca otomatis.</p><div class="legenda-kal" style="margin-top:8px">' + legendaKal() + '</div></div></div>';
       if (tab === 'cp' || tab === 'tp') html += '<div class="peringatan info" style="margin-bottom:12px">' + ic('shield-check') + '<p>Acuan AI: <b>Kurikulum Mendalam</b> — Keputusan Kepala BSKAP No. 046/H/KR/2025 (PABP: Kep. Kepala BKPDM No. 020/2026) & Permendikdasmen No. 13/2025; <b>Kurikulum Merdeka</b> — Keputusan Kepala BSKAP No. 032/H/KR/2024. Baris bertanda <span class="lencana l-ai">AI</span> sebaiknya dicocokkan dengan dokumen resmi.</p></div>';
       var adaSumber = tab === 'cp' || tab === 'tp';
@@ -598,6 +599,11 @@ Router.daftar('referensi', {
       ctx.on('click', '[data-tambah]', function () { formRef(tab, {}, users); });
       ctx.on('click', '[data-ubah]', function (e, t) { formRef(tab, rows.filter(function (x) { return x.id === t.dataset.ubah; })[0], users); });
       ctx.on('click', '[data-hapus]', function (e, t) { UI.konfirmasi('Hapus baris referensi ini?', { bahaya: true, ok: 'Hapus' }).then(function (y) { if (y) T('ref.hapus', { tabel: tab, ids: [t.dataset.hapus] }).then(function () { UI.toast('Dihapus.', 'ok'); Router.muatUlang(); }).catch(UI.galat); }); });
+      ctx.on('click', '[data-hapus-semua]', function () {
+        UI.konfirmasi('Hapus <b>semua ' + rows.length + ' baris</b> pada <b>' + esc(D.judul) + '</b>?<br><br>Tindakan ini tidak dapat dibatalkan. Tab referensi lain tidak ikut terhapus.', { judul: 'Hapus Semua', bahaya: true, ok: 'Ya, Hapus Semua' }).then(function (y) {
+          if (y) T('ref.hapus', { tabel: tab, semua: true }).then(function (r) { UI.toast(((r && r.n) || 0) + ' baris ' + D.judul + ' dihapus.', 'ok'); Router.muatUlang(); }).catch(UI.galat);
+        });
+      });
       ctx.on('click', '[data-templat]', function (e, t) { UI.sibuk(t, function () { return Cetak.excelTemplat('Templat ' + D.judul, D.kolom.map(function (k) { return k[0]; }), D.contoh); }).catch(UI.galat); });
       ctx.on('click', '[data-impor]', function () { imporRef(tab); });
       ctx.on('click', '[data-ai-gen]', function () { aiGenRef(tab); });

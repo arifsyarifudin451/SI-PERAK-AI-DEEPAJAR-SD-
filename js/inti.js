@@ -4,7 +4,7 @@
    · Sesi (login 1 panggilan, F5 tanpa menunggu) · Router instan · UI (toast, modal) · Tema · PWA
    ===================================================================== */
 var CFG = window.CONFIG || {};
-var VERSI = '1.1.0';
+var VERSI = '1.1.1';
 /* ------------------------------ util ------------------------------ */
 function $(s, el) { return (el || document).querySelector(s); }
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }

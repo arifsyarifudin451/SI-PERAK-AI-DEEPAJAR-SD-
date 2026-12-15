@@ -1,8 +1,8 @@
 /* Service worker SI-PERAK AI — aset statis cache-dulu + segarkan di latar; navigasi jaringan-dulu.
    Permintaan ke Google Apps Script TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis. */
-const VERSI = 'siperak-1.1.0';
-const INTI = ['./', './index.html', './css/style.css?v=1.1.0', './js/config.js?v=1.1.0', './js/ikon.js?v=1.1.0', './js/skema.js?v=1.1.0', './js/inti.js?v=1.1.0',
-  './js/render.js?v=1.1.0', './js/cetak.js?v=1.1.0', './js/halaman.js?v=1.1.0', './js/mulai.js?v=1.1.0', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
+const VERSI = 'siperak-1.1.1';
+const INTI = ['./', './index.html', './css/style.css?v=1.1.1', './js/config.js?v=1.1.1', './js/ikon.js?v=1.1.1', './js/skema.js?v=1.1.1', './js/inti.js?v=1.1.1',
+  './js/render.js?v=1.1.1', './js/cetak.js?v=1.1.1', './js/halaman.js?v=1.1.1', './js/mulai.js?v=1.1.1', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2',
   './fonts/bricolage-grotesque-latin-600-normal.woff2', './fonts/bricolage-grotesque-latin-700-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSI).then(c => c.addAll(INTI)).then(() => self.skipWaiting())); });
