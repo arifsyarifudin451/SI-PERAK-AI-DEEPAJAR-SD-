@@ -4,8 +4,9 @@
    ===================================================================== */
 var WARNA_STATUS = { disahkan: '#1E9E63', final: '#2F6BFF', draf: '#D98A00' };   // tervalidasi CVD (dataviz) untuk tema gelap & terang
 function bulanIni() { return hariIni().slice(0, 7); }
-function kelasOpsi() { return ['1', '2', '3', '4', '5', '6'].map(function (k) { return [k, 'Kelas ' + SKEMA.romawi(k) + ' (Fase ' + SKEMA.fase(k) + ')']; }); }
-function mapelOpsi(kelas) { var a = (BOOT.guruMapel || []).filter(function (g) { return !kelas || String(g.kelas) === String(kelas); }).map(function (g) { return g.mapel; }); SKEMA.MAPEL.forEach(function (m) { if (a.indexOf(m) < 0) a.push(m); }); return a; }
+function kelasOpsi(pilih) { var a = SKEMA.ROMBEL.slice(); if (pilih && a.indexOf(String(pilih)) < 0) a.unshift(String(pilih)); return a.map(function (k) { return [k, 'Kelas ' + SKEMA.romawi(k) + ' (Fase ' + SKEMA.fase(k) + ')']; }); }
+function rombelOpsi(pilih) { var a = SKEMA.ROMBEL.slice(); if (pilih && a.indexOf(String(pilih)) < 0) a.unshift(String(pilih)); return a.map(function (k) { return [k, 'Kelas ' + k]; }); }
+function mapelOpsi(kelas) { var a = (BOOT.guruMapel || []).filter(function (g) { return !kelas || String(g.kelas) === String(kelas) || SKEMA.tingkat(g.kelas) === SKEMA.tingkat(kelas); }).map(function (g) { return g.mapel; }); SKEMA.MAPEL.forEach(function (m) { if (a.indexOf(m) < 0) a.push(m); }); return a; }
 function tahunOpsi() { var m = String(BOOT.cfg.tahun).match(/(\d{4})/), y = m ? +m[1] : new Date().getFullYear(); return [y - 1, y, y + 1].map(function (x) { return x + '/' + (x + 1); }); }
 function semesterNama(s) { return String(s) === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)'; }
 function bolehBuat() { return ME.peran === 'GURU' || ME.peran === 'ADMIN'; }
@@ -139,12 +140,12 @@ function wizData(ctx, el) {
   var W = WIZ, m = W.meta, J = SKEMA.JENIS[W.jenis], inp = J.input, c = BOOT.cfg, perlu = function (k) { return inp.indexOf(k) > -1; };
   var f = '<div class="kartu-h"><h2>Identitas ' + esc(J.nama) + '</h2><span class="lencana l-disahkan">' + ic('badge-check', 'sm') + esc(SKEMA.kur(m.kurikulum).nama) + '</span></div><form class="form-grid" id="fWiz" novalidate>';
   f += '<div class="medan"><label>Jenjang</label><input value="SD" readonly></div>';
-  if (perlu('kelas')) f += '<div class="medan"><label>Kelas' + (W.jenis === 'mef' ? ' (opsional)' : '') + '</label><select name="kelas">' + UI.opsi(kelasOpsi(), m.kelas, W.jenis === 'mef' ? 'Semua kelas' : undefined) + '</select></div>';
+  if (perlu('kelas')) f += '<div class="medan"><label>Kelas' + (W.jenis === 'mef' ? ' (opsional)' : '') + '</label><select name="kelas">' + UI.opsi(kelasOpsi(m.kelas), m.kelas, W.jenis === 'mef' ? 'Semua kelas' : undefined) + '</select></div>';
   f += '<div class="medan"><label>Fase <span class="redup" style="font-weight:500">• otomatis dari kelas</span></label><input id="wFase" value="' + (m.kelas ? 'Fase ' + SKEMA.fase(m.kelas) : '-') + '" readonly></div>';
   if (perlu('mapel')) f += '<div class="medan"><label>Mata Pelajaran' + (W.jenis === 'mef' || W.jenis === 'jurnal' ? ' (opsional)' : '') + '</label><select name="mapel">' + UI.opsi(mapelOpsi(m.kelas), m.mapel, W.jenis === 'mef' || W.jenis === 'jurnal' ? 'Semua mapel' : undefined) + '</select></div>';
   if (perlu('semester')) f += '<div class="medan"><label>Semester</label><select name="semester">' + UI.opsi([['1', 'Semester 1 (Ganjil)'], ['2', 'Semester 2 (Genap)']], m.semester) + '</select></div>';
   f += '<div class="medan"><label>Tahun Pelajaran</label><select name="tahun">' + UI.opsi(tahunOpsi(), m.tahun) + '</select></div>';
-  if (perlu('materi')) f += '<div class="medan penuh"><label>Materi Pokok</label><input name="materi" value="' + esc(m.materi) + '" placeholder="mis. Tumbuhan, Sumber Kehidupan di Bumi" required></div>';
+  if (perlu('materi')) f += '<div class="medan penuh"><label>Materi Pokok <span class="redup" style="font-weight:500">• ketik manual atau minta saran AI</span></label><div class="baris" style="flex-wrap:nowrap"><input name="materi" class="rentang" value="' + esc(m.materi) + '" placeholder="mis. Tumbuhan, Sumber Kehidupan di Bumi" required><button type="button" class="btn btn-sekunder" data-ai-materi>' + ic('sparkles', 'sm') + 'Saran AI</button></div><div class="saran-materi" id="materiSaran"></div></div>';
   if (perlu('alokasi')) f += '<div class="medan"><label>Alokasi Waktu (JP)</label><input name="alokasi" type="number" min="1" max="40" value="' + esc(m.alokasi || 4) + '"><span class="petunjuk">1 JP = ' + c.menitJp + ' menit</span></div>';
   if (perlu('jpMinggu')) f += '<div class="medan"><label>JP per Minggu</label><input name="jpMinggu" type="number" min="1" max="20" value="' + esc(m.jpMinggu) + '" placeholder="dari pembagian tugas"><span class="petunjuk">Kosong = ambil dari data Guru–Mapel</span></div>';
   if (perlu('hariBelajar')) f += '<div class="medan"><label>Hari Belajar</label><select name="hariBelajar">' + UI.opsi([['5', '5 hari (Senin–Jumat)'], ['6', '6 hari (Senin–Sabtu)']], m.hariBelajar) + '</select></div>';
@@ -161,12 +162,33 @@ function wizData(ctx, el) {
     Promise.all([Q('ref.list', pc), Q('ref.list', p)]).then(function (h) {
       if (ctx.basi() || !$('#wRef', el)) return;
       var cp = h[0], tp = h[1], pilihTp = perlu('tp'), sem = SKEMA.tpSemester(tp, m.semester), tampil = pilihTp ? tp : (W.jenis === 'silabus' || W.jenis === 'prosem' ? sem : tp);
-      var s = '<div class="baris" style="justify-content:space-between"><h3>' + ic('file-text', 'sm') + 'Capaian Pembelajaran (dari Referensi)</h3><span class="lencana l-belum">Sumber: Referensi Admin</span></div>' +
+      var s = '<div class="baris" style="justify-content:space-between"><h3>' + ic('file-text', 'sm') + 'Capaian Pembelajaran (dari Referensi)</h3>' + (cp.some(function (x) { return x.sumber === 'AI'; }) ? '<span class="lencana l-ai">Sumber: Referensi • disusun AI</span>' : '<span class="lencana l-belum">Sumber: Referensi Admin</span>') + '</div>' +
         (cp.length ? cp.map(function (x) { return '<p style="margin:6px 0">' + (x.elemen ? '<b>' + esc(x.elemen) + ':</b> ' : '') + esc(x.cp) + '</p>'; }).join('') : '<p class="redup" style="color:var(--merah)">Belum diisi Admin untuk ' + esc(m.mapel) + ' Fase ' + SKEMA.fase(m.kelas) + ' (' + esc(SKEMA.kur(m.kurikulum).nama) + ').</p>');
       s += '<h3 style="margin-top:14px">' + ic('list-checks', 'sm') + 'Tujuan Pembelajaran ' + (pilihTp ? '— pilih yang dipakai' : '(' + tampil.length + ' TP' + (W.jenis === 'silabus' || W.jenis === 'prosem' ? ', ' + semesterNama(m.semester).toLowerCase() : '') + ')') + '</h3>';
       s += tampil.length ? (pilihTp ? '<div class="daftar-tp">' + tampil.map(function (t) { return '<label><input type="checkbox" data-tp value="' + esc(t.id) + '"' + (m.tpIds.indexOf(String(t.id)) > -1 ? ' checked' : '') + '><span>' + esc(t.tp) + '<br><small class="redup">' + esc([t.elemen, t.materi, t.jp ? t.jp + ' JP' : '', t.semester ? 'Smt ' + t.semester : ''].filter(String).join(' • ')) + '</small></span></label>'; }).join('') + '</div>' : '<ol style="margin:0;padding-left:20px;font-size:13.5px">' + tampil.map(function (t) { return '<li>' + esc(t.tp) + ' <span class="redup">(' + esc(t.jp || 0) + ' JP)</span></li>'; }).join('') + '</ol>') : '<p class="redup" style="color:var(--merah)">Belum diisi Admin. Kolom tujuan akan dibiarkan kosong dengan petunjuk.</p>';
+      if (!cp.length || !tp.length) s += '<div class="peringatan info" style="margin-top:12px">' + ic('sparkles') + '<div><p><b>' + (!cp.length ? 'CP' + (tp.length ? '' : ' dan ATP/TP') : 'ATP/TP') + ' belum tersedia.</b> Penyedia AI dapat menyusunnya sesuai ' + (m.kurikulum === 'Merdeka' ? 'CP Kurikulum Merdeka (BSKAP 032/H/KR/2024)' : 'CP terbaru Kemendikdasmen (BSKAP 046/H/KR/2025)') + ', lalu otomatis tersimpan sebagai referensi bertanda <b>AI</b> untuk dipakai guru lain.</p>' +
+        '<button type="button" class="btn btn-primer btn-sm" style="margin-top:8px" data-ai-ref="' + (!cp.length ? 'cptp' : 'tp') + '">' + ic('wand-sparkles', 'sm') + 'Buatkan ' + (!cp.length ? 'CP & ATP/TP' : 'ATP/TP') + ' dengan AI</button></div></div>';
+      else if (cp.concat(tp).some(function (x) { return x.sumber === 'AI'; })) s += '<p class="sub" style="margin-top:10px">' + ic('sparkles', 'sm') + ' Sebagian referensi disusun AI — Admin dapat memeriksa dan menyuntingnya di menu Referensi.</p>';
       $('#wRef', el).innerHTML = s;
+      if (pilihTp) saranDariTp(tp);
     }).catch(function (e) { var b = $('#wRef', el); if (b) b.innerHTML = '<p class="redup">' + esc(e.message) + '</p>'; });
+  }
+  var saranAi = [];
+  function saranDariTp(tp) {
+    var box = $('#materiSaran', el); if (!box) return;
+    var pilih = $$('[data-tp]:checked', el).map(function (x) { return x.value; }), dariTp = [];
+    (tp || []).forEach(function (t) { if ((!pilih.length || pilih.indexOf(String(t.id)) > -1) && t.materi && dariTp.indexOf(t.materi) < 0) dariTp.push(t.materi); });
+    box.innerHTML = (dariTp.length ? '<span class="redup">Dari TP:</span>' + dariTp.slice(0, 6).map(function (x) { return '<button type="button" class="chip-saran" data-materi="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') : '') +
+      (saranAi.length ? '<span class="redup">' + ic('sparkles', 'sm') + 'Saran AI:</span>' + saranAi.map(function (x) { return '<button type="button" class="chip-saran ai" data-materi="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') : '');
+    saranDariTp.tp = tp;
+  }
+  function aiRefWizard(btn, mode) {
+    btn.dataset.sibuk = 'AI menyusun…';
+    return UI.sibuk(btn, function () {
+      var dasar = { kurikulum: m.kurikulum, kelas: m.kelas, mapel: m.mapel, simpan: true }, langkah = Promise.resolve();
+      if (mode === 'cptp') langkah = T('ai.cp', dasar, { batasMs: 240000, lengkap: true }).then(function (r) { UI.toast(r.message, 'ok'); });
+      return langkah.then(function () { return T('ai.tp', Object.assign({ jpMinggu: m.jpMinggu || '' }, dasar), { batasMs: 240000, lengkap: true }); }).then(function (r) { UI.toast(r.message, 'ok'); m.tpIds = []; muatRef(); });
+    }).catch(function (e) { UI.galat(e); muatRef(); });
   }
   form.addEventListener('change', function (e) {
     baca();
@@ -174,7 +196,18 @@ function wizData(ctx, el) {
     if (e.target.name === 'mapel') { m.tpIds = []; var g = (BOOT.guruMapel || []).filter(function (x) { return String(x.kelas) === String(m.kelas) && x.mapel === m.mapel; })[0]; var jp = form.querySelector('[name=jpMinggu]'); if (g && jp && !jp.value) jp.value = g.jp_minggu; }
     if (['kelas', 'mapel', 'semester'].indexOf(e.target.name) > -1) muatRef();
   });
+  el.addEventListener('change', function (e) { if (e.target.matches('[data-tp]')) { baca(); saranDariTp(saranDariTp.tp); } });
   el.onclick = function (e) {
+    var t;
+    if ((t = e.target.closest('[data-materi]'))) { form.materi.value = t.dataset.materi; baca(); UI.galatForm(form, null); return; }
+    if ((t = e.target.closest('[data-ai-ref]'))) { aiRefWizard(t, t.dataset.airef || t.getAttribute('data-ai-ref')); return; }
+    if ((t = e.target.closest('[data-ai-materi]'))) {
+      baca(); if (!m.kelas || !m.mapel) { UI.toast('Pilih kelas dan mata pelajaran dulu.', 'warn'); return; }
+      if (!BOOT.aiAktif) { UI.toast('Penyedia AI belum aktif. Hubungi Admin.', 'warn'); return; }
+      t.dataset.sibuk = 'AI…';
+      UI.sibuk(t, function () { return API.panggil('ai.materi', { kurikulum: m.kurikulum, kelas: m.kelas, mapel: m.mapel, semester: m.semester, tpIds: m.tpIds }, { batasMs: 180000 }).then(function (r) { saranAi = r.materi; saranDariTp(saranDariTp.tp); UI.toast('Pilih salah satu saran materi, atau ketik sendiri.', 'ok'); }); }).catch(UI.galat);
+      return;
+    }
     if (e.target.closest('[data-kembali]')) { baca(); WIZ.langkah = 1; gambarWizard(ctx); }
     if (e.target.closest('[data-lanjut]')) {
       baca(); var galat = {};
@@ -395,7 +428,7 @@ function formJurnal(j) {
   j = j || {}; var gm = (BOOT.guruMapel || [])[0] || {};
   var m = UI.modal({ judul: j.id ? 'Ubah Jurnal' : 'Isi Jurnal Mengajar', lebar: true, isi: '<form class="form-grid" id="fJur" novalidate>' +
     '<div class="medan"><label>Tanggal</label><input type="date" name="tanggal" value="' + esc(j.tanggal || hariIni()) + '" required></div>' +
-    '<div class="medan"><label>Kelas</label><select name="kelas">' + UI.opsi(['1', '2', '3', '4', '5', '6'].map(function (k) { return [k, 'Kelas ' + SKEMA.romawi(k)]; }), j.kelas || ME.kelas || gm.kelas) + '</select></div>' +
+    '<div class="medan"><label>Kelas</label><select name="kelas">' + UI.opsi(rombelOpsi(j.kelas || ME.kelas || gm.kelas), j.kelas || ME.kelas || gm.kelas) + '</select></div>' +
     '<div class="medan"><label>Jam ke-</label><input name="jam_ke" value="' + esc(j.jam_ke || '') + '" placeholder="mis. 1-2"></div>' +
     '<div class="medan"><label>Mata Pelajaran</label><select name="mapel">' + UI.opsi(mapelOpsi(j.kelas || ME.kelas), j.mapel || gm.mapel) + '</select></div>' +
     '<div class="medan penuh"><label>Materi</label><input name="materi" value="' + esc(j.materi || '') + '" required></div>' +
@@ -413,37 +446,92 @@ function formJurnal(j) {
   };
 }
 
-/* ========================== MINGGU EFEKTIF ========================== */
+/* ================== KALENDER PENDIDIKAN & MINGGU EFEKTIF (format resmi Disdik) ================== */
 function pMef(q) { var c = BOOT.cfg; return { tahun: q.tahun || c.tahun, semester: q.semester || c.semester || '1', hariBelajar: q.hariBelajar || String(c.hariBelajar || 5), jpMinggu: q.jpMinggu || '' }; }
+function pKaldik(q) { var c = BOOT.cfg; return { tahun: q.tahun || c.tahun, hariBelajar: q.hariBelajar || String(c.hariBelajar || 5) }; }
+var NAMA_HARI = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', "JUM'AT", 'SABTU'];
+/** Matriks bulan ala Kaldik resmi: baris = hari (Minggu–Sabtu), kolom = pekan. */
+function matriksBulan(b) {
+  var awal = b.hari[0].dow, kol = Math.ceil((awal + b.hari.length) / 7), mat = NAMA_HARI.map(function () { return new Array(kol).fill(null); });
+  b.hari.forEach(function (h, i) { mat[h.dow][Math.floor((awal + i) / 7)] = h; });
+  return mat;
+}
+function warnaHari(h) { if (h.kat === 'ahad' || h.kat === 'sabtu') return SKEMA.WARNA_AKHIR_PEKAN; var k = SKEMA.KAL[h.jenis]; return k && k.warna ? k : null; }
+function htmlKaldik(d) {
+  return '<div class="kaldik-grid">' + d.bulan.map(function (b) {
+    var mat = matriksBulan(b);
+    return '<div class="kd-bulan"><div class="kd-judul">' + esc(b.nama.toUpperCase() + ' ' + b.tahun) + '</div><table class="kd"><tbody>' + mat.map(function (baris, di) {
+      return '<tr><th>' + NAMA_HARI[di] + '</th>' + baris.map(function (h) {
+        if (!h) return '<td></td>'; var w = warnaHari(h);
+        return '<td' + (w ? ' style="background:' + w.warna + ';color:' + w.teks + '"' : '') + ' title="' + esc(h.tgl + ' ' + b.nama + ' ' + b.tahun + (h.ket.length ? ': ' + h.ket.join('; ') : '')) + '"' + (h.ket.length && !w ? ' class="info"' : '') + '>' + h.tgl + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  }).join('') + '</div>';
+}
+function tabelAnalisis(an, ringkas) {
+  var K = SKEMA.KOLOM_ANALISIS, angka = K.slice(2);
+  var baris = function (b, label, tebal) { return '<tr' + (tebal ? ' class="jumlah"' : '') + '><td>' + (tebal ? '' : b.no) + '</td><td' + (tebal ? ' colspan="1"' : '') + '>' + esc(label) + '</td>' + angka.map(function (k) { return '<td class="angka">' + (b[k[0]] || b[k[0]] === 0 ? b[k[0]] : '') + '</td>'; }).join('') + '</tr>'; };
+  var no = 0, body = '';
+  an.forEach(function (m, si) {
+    if (!m.ok) { body += '<tr><td colspan="21" class="redup">' + esc(m.peringatan) + '</td></tr>'; return; }
+    m.bulan.forEach(function (b) { no++; body += baris(Object.assign({ no: no }, b), b.nama + ' ' + b.tahun); });
+    body += baris(m.total, 'JUMLAH SEMESTER ' + (si === 0 && an.length > 1 || m.semester === 1 ? 'GANJIL' : 'GENAP'), true);
+  });
+  if (an.length > 1 && an[0].ok && an[1].ok) { var t = {}; angka.forEach(function (k) { t[k[0]] = Math.round(((an[0].total[k[0]] || 0) + (an[1].total[k[0]] || 0)) * 10) / 10; }); body += baris(t, 'JUMLAH', true); }
+  return '<div class="tbl-wrap"><table class="tbl analisis"><thead><tr><th rowspan="2">No</th><th rowspan="2">Bulan</th><th rowspan="2">Jumlah Hari</th><th colspan="8" class="grup">HARI LIBUR</th><th colspan="6" class="grup">KEGIATAN KHUSUS SEKOLAH (HETB)</th><th rowspan="2">Jumlah Hari Efektif Sekolah</th><th rowspan="2">Jumlah Hari Efektif Belajar</th><th rowspan="2">Jumlah Minggu Efektif Sekolah</th><th rowspan="2">Jumlah Minggu Efektif</th></tr>' +
+    '<tr><th>Sabtu</th><th>Minggu</th><th>Umum / Nasional</th><th>Puasa / Idul Fitri</th><th>Semester</th><th>Akhir Tahun Pelajaran</th><th>Khusus</th><th>Jumlah</th><th>Awal Masuk Sekolah</th><th>MPLS</th><th>Formatif / Sumatif</th><th>Pembagian Rapor</th><th>Lain-lain</th><th>Jumlah</th></tr>' +
+    (ringkas ? '' : '<tr class="nomor">' + K.map(function (k, i) { return '<th>(' + (i + 1) + ')</th>'; }).join('') + '</tr>') + '</thead><tbody>' + body + '</tbody></table></div>';
+}
 Router.daftar('minggu-efektif', {
-  judul: 'Minggu Efektif', kerangka: 'tabel',
-  muat: function (q) { return [['mef.hitung', pMef(q || {})], ['ref.list', { tabel: 'kal' }]]; },
+  judul: 'Kalender Pendidikan & Minggu Efektif', kerangka: 'tabel',
+  muat: function (q) { q = q || {}; return q.tab === 'analisis' ? [['mef.hitung', pMef(q)]] : [['mef.kaldik', pKaldik(q)]]; },
   render: function (ctx) {
-    var q = HST['minggu-efektif'] = Object.assign({}, ctx.q), p = pMef(q);
-    return Promise.all([Q('mef.hitung', p), Q('ref.list', { tabel: 'kal' })]).then(function (h) {
+    var q = HST['minggu-efektif'] = Object.assign({}, ctx.q), tab = q.tab === 'analisis' ? 'analisis' : 'kalender', c = BOOT.cfg;
+    var kepala = '<div class="kepala-hal"><div><h1>Kalender Pendidikan & Minggu Efektif</h1><p>Format resmi Kalender Pendidikan Dinas Pendidikan — dihitung otomatis dari data Kalender yang diisi Admin.</p></div>' + (ME.peran === 'ADMIN' ? '<a class="btn btn-sekunder" href="#/referensi?tab=kal">' + ic('pencil') + 'Kelola / Impor Kaldik</a>' : '') + '</div>' +
+      '<div class="tabs"><button data-tab="kalender" class="' + (tab === 'kalender' ? 'aktif' : '') + '">' + ic('calendar-days', 'sm') + 'Kalender Pendidikan</button><button data-tab="analisis" class="' + (tab === 'analisis' ? 'aktif' : '') + '">' + ic('table', 'sm') + 'Analisis Minggu Efektif</button></div>';
+    var pasang = function () {
+      ctx.on('click', '[data-tab]', function (e, t) { setQ(ctx, { tab: t.dataset.tab === 'kalender' ? '' : t.dataset.tab }); });
+      ctx.on('change', '[data-f]', function (e, t) { var o = {}; o[t.dataset.f] = t.value; setQ(ctx, o); });
+      ctx.on('click', '[data-sem]', function (e, t) { setQ(ctx, { semester: t.dataset.sem }); });
+    };
+    if (tab === 'kalender') {
+      var pk = pKaldik(q);
+      return Q('mef.kaldik', pk).then(function (d) {
+        if (ctx.basi()) return;
+        var html = kepala + '<div class="alat"><select class="input" data-f="tahun" aria-label="Tahun pelajaran">' + UI.opsi(tahunOpsi(), pk.tahun) + '</select><select class="input" data-f="hariBelajar" aria-label="Hari belajar">' + UI.opsi([['5', '5 hari/minggu'], ['6', '6 hari/minggu']], pk.hariBelajar) + '</select>' +
+          (d.ok ? '<button class="btn btn-kuning btn-sm" data-cetak>' + ic('printer', 'sm') + 'Cetak PDF (format resmi)</button><button class="btn btn-sekunder btn-sm" data-xls>' + ic('file-spreadsheet', 'sm') + 'Ekspor Excel</button>' : '') + '</div>';
+        if (!d.ok) { ctx.el.innerHTML = html + '<div class="peringatan">' + ic('triangle-alert') + '<p>' + esc(d.peringatan) + (ME.peran === 'ADMIN' ? ' <a href="#/referensi?tab=kal">Impor Kaldik resmi</a>' : ' Hubungi Admin.') + '</p></div>'; pasang(); return; }
+        html += '<div class="kartu kaldik-kartu"><div class="kd-kepala"><b>KALENDER PENDIDIKAN</b><span>' + esc(String(c.sekolah || '').toUpperCase()) + (c.kabupaten ? ' • ' + esc(c.kabupaten.toUpperCase()) : '') + '</span><span>TAHUN PELAJARAN ' + esc(d.tahun) + '</span></div>' + htmlKaldik(d) +
+          '<div class="legenda-kal" style="margin-top:14px">' + legendaKal() + '</div></div>';
+        var an = d.analisis, bl = [].concat(an[0].bulan || [], an[1].bulan || []);
+        html += '<div class="grid g-7-5" style="margin-top:16px"><div class="kartu"><div class="kartu-h"><h3>Rincian Kalender Pendidikan</h3><span class="sub">' + d.rincian.length + ' kegiatan</span></div><div class="tbl-wrap" style="max-height:520px"><table class="tbl"><thead><tr><th>No</th><th>Tgl, Bulan, dan Thn</th><th>Uraian Kegiatan</th><th>Kategori</th></tr></thead><tbody>' +
+          d.rincian.map(function (r) { return '<tr><td>' + r.no + '</td><td style="white-space:nowrap">' + esc(r.tanggal) + '</td><td>' + esc(r.uraian) + '</td><td>' + chipKal(r.kode) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+          '<div class="kartu"><div class="kartu-h"><h3>Minggu Efektif</h3><a href="#/minggu-efektif?tab=analisis" style="font-weight:600">Analisis lengkap</a></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Bulan</th><th class="angka">Hari Efektif Belajar</th><th class="angka">Minggu Efektif</th></tr></thead><tbody>' +
+          bl.map(function (b) { return '<tr><td>' + esc(b.nama + ' ' + b.tahun) + '</td><td class="angka">' + b.hari + '</td><td class="angka">' + b.efektif + '</td></tr>'; }).join('') +
+          [0, 1].map(function (i) { return an[i].ok ? '<tr class="jumlah"><td>Jumlah Semester ' + (i ? 'Genap' : 'Ganjil') + '</td><td class="angka">' + an[i].total.hari + '</td><td class="angka">' + an[i].total.efektif + '</td></tr>' : ''; }).join('') +
+          (an[0].ok && an[1].ok ? '<tr class="jumlah"><td>TOTAL</td><td class="angka">' + (an[0].total.hari + an[1].total.hari) + '</td><td class="angka">' + Math.round((an[0].total.hari + an[1].total.hari) / d.hariBelajar * 10) / 10 + '</td></tr>' : '') + '</tbody></table></div></div></div>';
+        ctx.el.innerHTML = html; pasang();
+        ctx.on('click', '[data-cetak]', function (e, t) { t.dataset.sibuk = 'Membuat PDF…'; UI.sibuk(t, function () { return Cetak.pdfKaldik(d); }).catch(UI.galat); });
+        ctx.on('click', '[data-xls]', function (e, t) { UI.sibuk(t, function () { return Cetak.excelKaldik(d); }).catch(UI.galat); });
+      });
+    }
+    var p = pMef(q);
+    return Q('mef.hitung', p).then(function (m) {
       if (ctx.basi()) return;
-      var m = h[0], kal = h[1], t = m.total;
-      var html = '<div class="kepala-hal"><div><h1>Analisis Minggu Efektif</h1><p>Dihitung otomatis dari Kalender Pendidikan yang diisi Admin.</p></div>' + (bolehBuat() && m.ok ? '<a class="btn btn-primer" href="#/buat?jenis=mef&semester=' + p.semester + '">' + ic('save') + 'Simpan sebagai Dokumen</a>' : '') + '</div>';
-      html += '<div class="alat"><select class="input" data-f="tahun" aria-label="Tahun pelajaran">' + UI.opsi(tahunOpsi(), p.tahun) + '</select><div class="seg"><button data-sem="1" class="' + (p.semester === '1' ? 'aktif' : '') + '">Ganjil</button><button data-sem="2" class="' + (p.semester === '2' ? 'aktif' : '') + '">Genap</button></div>' +
-        '<select class="input" data-f="hariBelajar" aria-label="Hari belajar">' + UI.opsi([['5', '5 hari/minggu'], ['6', '6 hari/minggu']], p.hariBelajar) + '</select><input class="input" type="number" min="0" max="20" data-f="jpMinggu" value="' + esc(p.jpMinggu) + '" placeholder="JP/minggu" style="width:120px" aria-label="JP per minggu"></div>';
-      if (!m.ok) { html += '<div class="peringatan">' + ic('triangle-alert') + '<p>' + esc(m.peringatan) + (ME.peran === 'ADMIN' ? ' <a href="#/referensi?tab=kal">Isi Kalender Pendidikan</a>' : ' Hubungi Admin.') + '</p></div>'; ctx.el.innerHTML = html; pasangFilterMef(ctx); return; }
-      html += '<div class="grid g4" style="margin-bottom:16px">' + [['Minggu Efektif', t.efektif, 'calendar-check', '#1E9E63'], ['Minggu Tidak Efektif', t.tidak, 'calendar-range', 'var(--merah)'], ['Hari Efektif', t.hari, 'calendar-days', 'var(--primer)'], ['JP Efektif', t.jp || '–', 'clock-3', 'var(--ungu)']].map(function (s) { return '<div class="kartu stat"><div><div class="lbl">' + s[0] + '</div><div class="angka">' + s[1] + '</div></div><span class="ikon" style="color:' + s[3] + ';background:var(--kartu-2)">' + ic(s[2]) + '</span></div>'; }).join('') + '</div>';
-      var kolom = [['no', 'No', 5], ['bulan', 'Bulan', 14], ['minggu', 'Jml Minggu', 9], ['tidak', 'Tidak Efektif', 10], ['efektif', 'Efektif', 9], ['hari', 'Hari Efektif', 9], ['ket', 'Keterangan', 44]];
-      var data = m.bulan.map(function (b, i) { return { no: i + 1, bulan: b.nama + ' ' + b.tahun, minggu: b.minggu, tidak: b.tidak, efektif: b.efektif, hari: b.hari, ket: b.ket || '-', pekan: b.pekan }; });
-      html += '<div class="kartu"><div class="kartu-h"><h3>Rincian per Bulan</h3>' + Cetak.tombol() + '</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Bulan</th><th class="angka">Minggu</th><th class="angka">Tidak Efektif</th><th class="angka">Efektif</th><th class="angka">Hari Efektif</th><th>Pekan (hijau = efektif)</th><th>Keterangan</th></tr></thead><tbody>' +
-        data.map(function (b) { return '<tr><td><b>' + esc(b.bulan) + '</b></td><td class="angka">' + b.minggu + '</td><td class="angka">' + b.tidak + '</td><td class="angka">' + b.efektif + '</td><td class="angka">' + b.hari + '</td><td><div class="pekan-strip">' + b.pekan.map(function (w, i) { return '<i class="' + (w.efektif ? '' : 'tidak') + '" title="Pekan ' + (i + 1) + ' (Senin ' + tglPendek(w.mulai) + '): ' + w.hari + ' hari efektif">' + w.hari + '</i>'; }).join('') + '</div></td><td style="min-width:220px">' + esc(b.ket) + '</td></tr>'; }).join('') +
-        '<tr><td><b>Jumlah</b></td><td class="angka"><b>' + t.minggu + '</b></td><td class="angka"><b>' + t.tidak + '</b></td><td class="angka"><b>' + t.efektif + '</b></td><td class="angka"><b>' + t.hari + '</b></td><td colspan="2"></td></tr></tbody></table></div><p class="sub" style="margin-top:10px">Angka di kotak = jumlah hari efektif pekan itu. Minggu dihitung efektif bila memiliki minimal 3 hari belajar efektif.</p></div>';
-      var r = SKEMA.rentangSemester(p.tahun, p.semester), ev = kal.filter(function (k) { var a = SKEMA.tgl(k.mulai); return r && a >= r.mulai && a <= r.selesai; });
-      html += '<div class="kartu" style="margin-top:16px"><div class="kartu-h"><h3>Kalender Pendidikan Semester Ini</h3>' + (ME.peran === 'ADMIN' ? '<a class="btn btn-sekunder btn-sm" href="#/referensi?tab=kal">' + ic('pencil', 'sm') + 'Kelola</a>' : '') + '</div>' + (ev.length ? ev.map(function (k) { return '<div class="daftar-item"><span class="ikon" style="background:var(--kartu-2)">' + ic(k.jenis === 'libur' || k.jenis === 'cuti bersama' ? 'calendar-range' : k.jenis === 'ujian' ? 'clipboard-list' : 'calendar-check', 'sm') + '</span><div class="rentang"><b>' + esc(k.keterangan || k.jenis) + '</b><small>' + esc(tglPendek(k.mulai) + (k.selesai && k.selesai !== k.mulai ? ' – ' + tglPendek(k.selesai) : '')) + '</small></div><span class="lencana ' + (k.jenis === 'hari efektif' ? 'l-disahkan' : k.jenis === 'ujian' ? 'l-final' : 'l-draf') + '">' + esc(k.jenis) + '</span></div>'; }).join('') : '<p class="redup">Tidak ada entri.</p>') + '</div>';
-      ctx.el.innerHTML = html; pasangFilterMef(ctx);
-      ctx.on('click', '[data-ekspor]', function (e, tb) { Cetak.jalankan(tb.dataset.ekspor, { judul: 'Analisis Minggu Efektif ' + semesterNama(p.semester) + ' ' + p.tahun, sub: BOOT.cfg.sekolah, kolom: kolom, baris: data.concat([{ no: '', bulan: 'Jumlah', minggu: t.minggu, tidak: t.tidak, efektif: t.efektif, hari: t.hari, ket: t.jp ? 'JP efektif: ' + t.jp : '' }]) }, tb); });
+      var t = m.total;
+      var html = kepala + '<div class="alat"><select class="input" data-f="tahun" aria-label="Tahun pelajaran">' + UI.opsi(tahunOpsi(), p.tahun) + '</select><div class="seg"><button data-sem="1" class="' + (p.semester === '1' ? 'aktif' : '') + '">Ganjil</button><button data-sem="2" class="' + (p.semester === '2' ? 'aktif' : '') + '">Genap</button></div>' +
+        '<select class="input" data-f="hariBelajar" aria-label="Hari belajar">' + UI.opsi([['5', '5 hari/minggu'], ['6', '6 hari/minggu']], p.hariBelajar) + '</select><input class="input" type="number" min="0" max="20" data-f="jpMinggu" value="' + esc(p.jpMinggu) + '" placeholder="JP/minggu" style="width:120px" aria-label="JP per minggu">' +
+        (m.ok ? Cetak.tombol() : '') + (bolehBuat() && m.ok ? '<a class="btn btn-primer btn-sm" href="#/buat?jenis=mef&semester=' + p.semester + '">' + ic('save', 'sm') + 'Simpan sebagai Dokumen</a>' : '') + '</div>';
+      if (!m.ok) { ctx.el.innerHTML = html + '<div class="peringatan">' + ic('triangle-alert') + '<p>' + esc(m.peringatan) + (ME.peran === 'ADMIN' ? ' <a href="#/referensi?tab=kal">Isi Kalender Pendidikan</a>' : ' Hubungi Admin.') + '</p></div>'; pasang(); return; }
+      html += '<div class="grid g4" style="margin-bottom:16px">' + [['Hari Efektif Sekolah', t.sekolah, 'calendar-days', 'var(--primer)'], ['Hari Efektif Belajar', t.hari, 'calendar-check', '#1E9E63'], ['Minggu Efektif', t.efektif, 'calendar-range', 'var(--oranye)'], ['JP Efektif', t.jp || '–', 'clock-3', 'var(--ungu)']].map(function (s) { return '<div class="kartu stat"><div><div class="lbl">' + s[0] + '</div><div class="angka">' + s[1] + '</div></div><span class="ikon" style="color:' + s[3] + ';background:var(--kartu-2)">' + ic(s[2]) + '</span></div>'; }).join('') + '</div>';
+      html += '<div class="kartu"><div class="kartu-h"><div><h3>Perincian Jumlah Minggu dan Hari Efektif — ' + esc(semesterNama(p.semester)) + '</h3><p class="sub">Format Analisis Kalender Pendidikan resmi • Tahun Pelajaran ' + esc(p.tahun) + '</p></div></div>' + tabelAnalisis([m]) +
+        '<ul class="sub" style="margin:12px 0 0;padding-left:18px">' + SKEMA.susunMef(m, []).aturan.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+      ctx.el.innerHTML = html; pasang();
+      var kolom = SKEMA.KOLOM_ANALISIS, data = SKEMA.susunMef(m, []).rincian;
+      ctx.on('click', '[data-ekspor]', function (e, tb) { Cetak.jalankan(tb.dataset.ekspor, { judul: 'Analisis Minggu Efektif ' + semesterNama(p.semester) + ' ' + p.tahun, sub: BOOT.cfg.sekolah, kolom: kolom, baris: data, ukuran: 7 }, tb); });
     });
   }
 });
-function pasangFilterMef(ctx) {
-  ctx.on('change', '[data-f]', function (e, t) { var o = {}; o[t.dataset.f] = t.value; setQ(ctx, o); });
-  ctx.on('click', '[data-sem]', function (e, t) { setQ(ctx, { semester: t.dataset.sem }); });
-}
 
 /* ============================== LAPORAN ============================== */
 function pLap(q) { var c = BOOT.cfg; return { tahun: q.tahun || c.tahun, semester: q.semester || c.semester || '1' }; }
@@ -482,7 +570,7 @@ Router.daftar('laporan', {
 var REF_DEF = {
   cp: { judul: 'Capaian Pembelajaran', kolom: [['kurikulum', 'Kurikulum'], ['fase', 'Fase'], ['mapel', 'Mata Pelajaran'], ['elemen', 'Elemen'], ['cp', 'Capaian Pembelajaran']], contoh: [['Mendalam', 'B', 'Matematika', 'Bilangan', 'Peserta didik dapat …']] },
   tp: { judul: 'ATP / Tujuan Pembelajaran', kolom: [['kurikulum', 'Kurikulum'], ['fase', 'Fase'], ['kelas', 'Kelas'], ['semester', 'Semester'], ['mapel', 'Mata Pelajaran'], ['elemen', 'Elemen'], ['tp', 'Tujuan Pembelajaran'], ['materi', 'Materi'], ['urutan', 'Urutan'], ['jp', 'JP']], contoh: [['Mendalam', 'B', '4', '1', 'Matematika', 'Bilangan', 'Peserta didik mampu …', 'Pecahan', '1', '8']] },
-  kal: { judul: 'Kalender Pendidikan', kolom: [['mulai', 'Tanggal Mulai'], ['selesai', 'Tanggal Selesai'], ['jenis', 'Jenis'], ['keterangan', 'Keterangan']], contoh: [['2026-07-13', '2026-12-18', 'hari efektif', 'Masa belajar semester 1'], ['2026-08-17', '2026-08-17', 'libur', 'HUT Kemerdekaan RI']] },
+  kal: { judul: 'Kalender Pendidikan', kolom: [['mulai', 'Tanggal Mulai'], ['selesai', 'Tanggal Selesai'], ['jenis', 'Kategori'], ['keterangan', 'Uraian Kegiatan']], contoh: [['2026-07-13', '2026-07-13', 'awal masuk', 'Hari Pertama Masuk Sekolah'], ['2026-07-13', '2026-07-17', 'mpls', 'Masa Pengenalan Lingkungan Sekolah'], ['2026-08-17', '2026-08-17', 'libur nasional', 'HUT Kemerdekaan RI']] },
   gm: { judul: 'Pembagian Guru–Mapel', kolom: [['guru_id', 'Guru'], ['kelas', 'Kelas'], ['mapel', 'Mata Pelajaran'], ['jp_minggu', 'JP/Minggu'], ['semester', 'Semester']], contoh: [] }
 };
 Router.daftar('referensi', {
@@ -493,13 +581,17 @@ Router.daftar('referensi', {
     return Promise.all([Q('ref.list', { tabel: tab }), tab === 'gm' ? Q('user.list', {}) : Promise.resolve([])]).then(function (h) {
       if (ctx.basi()) return;
       var rows = h[0], users = h[1], namaGuru = {}; users.forEach(function (u) { namaGuru[u.id] = u.nama; });
-      var tampil = function (r, k) { if (k === 'guru_id') return namaGuru[r.guru_id] || r.guru_id; if (k === 'mulai' || k === 'selesai') return tglPendek(r[k]); return r[k]; };
-      var html = '<div class="kepala-hal"><div><h1>Referensi Resmi</h1><p>Sumber tunggal CP, TP, dan tanggal libur. AI tidak pernah mengarang data ini.</p></div></div>';
+      var tampil = function (r, k) { if (k === 'guru_id') return namaGuru[r.guru_id] || r.guru_id; if (k === 'mulai' || k === 'selesai') return tglPendek(r[k]); if (k === 'jenis') return (SKEMA.KAL[SKEMA.jenisKal(r.jenis)] || {}).label || r.jenis; return r[k]; };
+      var html = '<div class="kepala-hal"><div><h1>Referensi Resmi</h1><p>Sumber CP, ATP/TP, dan Kalender Pendidikan. CP & TP dapat disusun Penyedia AI sesuai regulasi Kemendikdasmen, lalu diperiksa Admin.</p></div></div>';
       html += '<div class="tabs">' + Object.keys(REF_DEF).map(function (k) { return '<button data-tab="' + k + '" class="' + (k === tab ? 'aktif' : '') + '">' + REF_DEF[k].judul + '</button>'; }).join('') + '</div>';
       html += '<div class="alat"><div class="cari cari-tbl" style="max-width:none">' + ic('search') + '<input data-cari placeholder="Cari ' + esc(D.judul.toLowerCase()) + '…"></div><button class="btn btn-primer btn-sm" data-tambah>' + ic('plus', 'sm') + 'Tambah</button>' +
+        (tab === 'cp' || tab === 'tp' ? '<button class="btn btn-kuning btn-sm" data-ai-gen>' + ic('wand-sparkles', 'sm') + 'Generate ' + (tab === 'cp' ? 'CP' : 'ATP/TP') + ' dengan AI</button>' : '') +
+        (tab === 'kal' ? '<button class="btn btn-kuning btn-sm" data-kaldik>' + ic('file-spreadsheet', 'sm') + 'Impor Kaldik Resmi (.xlsx)</button><a class="btn btn-sekunder btn-sm" href="#/minggu-efektif?tab=kalender">' + ic('calendar-days', 'sm') + 'Lihat Format Resmi</a>' : '') +
         (tab !== 'gm' ? '<button class="btn btn-sekunder btn-sm" data-impor>' + ic('upload', 'sm') + 'Impor Excel / Tempel</button><button class="btn btn-sekunder btn-sm" data-templat>' + ic('download', 'sm') + 'Templat</button>' : '') + '</div>';
-      if (tab === 'kal') html += '<div class="peringatan info" style="margin-bottom:12px">' + ic('info') + '<p>Jenis: <b>libur</b>, <b>cuti bersama</b>, <b>kegiatan sekolah</b>, <b>ujian</b> (tidak efektif) dan <b>hari efektif</b> (awal–akhir masa belajar tiap semester). Format tanggal YYYY-MM-DD.</p></div>';
-      html += rows.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + D.kolom.map(function (k) { return '<th>' + k[1] + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + D.kolom.map(function (k) { return '<td' + (k[0] === 'cp' || k[0] === 'tp' ? ' style="min-width:280px"' : '') + '>' + esc(tampil(r, k[0])) + '</td>'; }).join('') + '<td class="aksi"><button class="btn-ikon" data-ubah="' + esc(r.id) + '" aria-label="Ubah">' + ic('pencil', 'sm') + '</button><button class="btn-ikon" data-hapus="' + esc(r.id) + '" aria-label="Hapus">' + ic('trash-2', 'sm') + '</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub" style="margin-top:8px">' + rows.length + ' baris</p>' : '<div class="kartu">' + UI.kosong('book-marked', 'Belum ada data ' + D.judul + '.') + '</div>';
+      if (tab === 'kal') html += '<div class="peringatan info" style="margin-bottom:12px">' + ic('info') + '<div><p>Kategori mengikuti legenda <b>Kalender Pendidikan resmi Dinas Pendidikan</b>. Unggah berkas Kaldik Disdik (.xlsx) dengan tombol <b>Impor Kaldik Resmi</b>; tanggal pada Rincian Kalender terbaca otomatis.</p><div class="legenda-kal" style="margin-top:8px">' + legendaKal() + '</div></div></div>';
+      if (tab === 'cp' || tab === 'tp') html += '<div class="peringatan info" style="margin-bottom:12px">' + ic('shield-check') + '<p>Acuan AI: <b>Kurikulum Mendalam</b> — Keputusan Kepala BSKAP No. 046/H/KR/2025 (PABP: Kep. Kepala BKPDM No. 020/2026) & Permendikdasmen No. 13/2025; <b>Kurikulum Merdeka</b> — Keputusan Kepala BSKAP No. 032/H/KR/2024. Baris bertanda <span class="lencana l-ai">AI</span> sebaiknya dicocokkan dengan dokumen resmi.</p></div>';
+      var adaSumber = tab === 'cp' || tab === 'tp';
+      html += rows.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + D.kolom.map(function (k) { return '<th>' + k[1] + '</th>'; }).join('') + (adaSumber ? '<th>Sumber</th>' : '') + '<th></th></tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + D.kolom.map(function (k) { return '<td' + (k[0] === 'cp' || k[0] === 'tp' ? ' style="min-width:280px"' : '') + '>' + (k[0] === 'jenis' ? chipKal(r.jenis) : esc(tampil(r, k[0]))) + '</td>'; }).join('') + (adaSumber ? '<td>' + (r.sumber === 'AI' ? '<span class="lencana l-ai">AI</span>' : '<span class="lencana l-belum">' + esc(r.sumber || 'Manual') + '</span>') + '</td>' : '') + '<td class="aksi"><button class="btn-ikon" data-ubah="' + esc(r.id) + '" aria-label="Ubah">' + ic('pencil', 'sm') + '</button><button class="btn-ikon" data-hapus="' + esc(r.id) + '" aria-label="Hapus">' + ic('trash-2', 'sm') + '</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub" style="margin-top:8px">' + rows.length + ' baris</p>' : '<div class="kartu">' + UI.kosong('book-marked', 'Belum ada data ' + D.judul + '.') + '</div>';
       ctx.el.innerHTML = html;
       ctx.on('click', '[data-tab]', function (e, t) { location.hash = '#/referensi?tab=' + t.dataset.tab; });
       ctx.on('input', '[data-cari]', debounce(function (e, t) { var v = t.value.toLowerCase(); $$('tbody tr', ctx.el).forEach(function (r) { r.hidden = v && r.textContent.toLowerCase().indexOf(v) < 0; }); }, 120));
@@ -508,6 +600,8 @@ Router.daftar('referensi', {
       ctx.on('click', '[data-hapus]', function (e, t) { UI.konfirmasi('Hapus baris referensi ini?', { bahaya: true, ok: 'Hapus' }).then(function (y) { if (y) T('ref.hapus', { tabel: tab, ids: [t.dataset.hapus] }).then(function () { UI.toast('Dihapus.', 'ok'); Router.muatUlang(); }).catch(UI.galat); }); });
       ctx.on('click', '[data-templat]', function (e, t) { UI.sibuk(t, function () { return Cetak.excelTemplat('Templat ' + D.judul, D.kolom.map(function (k) { return k[0]; }), D.contoh); }).catch(UI.galat); });
       ctx.on('click', '[data-impor]', function () { imporRef(tab); });
+      ctx.on('click', '[data-ai-gen]', function () { aiGenRef(tab); });
+      ctx.on('click', '[data-kaldik]', function () { imporKaldik(); });
     });
   }
 });
@@ -517,10 +611,11 @@ function formRef(tab, r, users) {
     var v = r[k[0]] == null ? '' : r[k[0]], n = k[0];
     if (n === 'kurikulum') return '<div class="medan"><label>Kurikulum</label><select name="kurikulum">' + UI.opsi([['Mendalam', 'Kurikulum Mendalam'], ['Merdeka', 'Kurikulum Merdeka']], v || BOOT.cfg.kurikulum) + '</select></div>';
     if (n === 'fase') return '<div class="medan"><label>Fase</label><select name="fase">' + UI.opsi(['A', 'B', 'C'], v) + '</select></div>';
-    if (n === 'kelas') return '<div class="medan"><label>Kelas' + (tab === 'tp' ? ' (kosong = semua kelas di fase)' : '') + '</label><select name="kelas">' + UI.opsi(['1', '2', '3', '4', '5', '6'], v, tab === 'tp' ? 'Semua kelas di fase' : undefined) + '</select></div>';
+    if (n === 'kelas') return tab === 'tp' ? '<div class="medan"><label>Kelas / tingkat (kosong = semua kelas di fase)</label><select name="kelas">' + UI.opsi(['1', '2', '3', '4', '5', '6'], SKEMA.tingkat(v) || '', 'Semua kelas di fase') + '</select><span class="petunjuk">TP berlaku untuk semua rombel (mis. 4A, 4B, 4C).</span></div>'
+      : '<div class="medan"><label>Kelas (rombel)</label><select name="kelas">' + UI.opsi(rombelOpsi(v), v) + '</select></div>';
     if (n === 'semester') return '<div class="medan"><label>Semester</label><select name="semester">' + UI.opsi([['1', '1 (Ganjil)'], ['2', '2 (Genap)']], v, 'Otomatis / keduanya') + '</select></div>';
     if (n === 'mapel') return '<div class="medan"><label>Mata Pelajaran</label><input name="mapel" list="dlMapel" value="' + esc(v) + '"><datalist id="dlMapel">' + SKEMA.MAPEL.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>';
-    if (n === 'jenis') return '<div class="medan"><label>Jenis</label><select name="jenis">' + UI.opsi(SKEMA.JENIS_KAL, v) + '</select></div>';
+    if (n === 'jenis') return '<div class="medan"><label>Kategori</label><select name="jenis">' + UI.opsi(SKEMA.JENIS_KAL.map(function (j) { return [j, SKEMA.KAL[j].label]; }), SKEMA.jenisKal(v)) + '</select></div>';
     if (n === 'mulai' || n === 'selesai') return '<div class="medan"><label>' + k[1] + '</label><input type="date" name="' + n + '" value="' + esc(v) + '"></div>';
     if (n === 'guru_id') return '<div class="medan"><label>Guru</label><select name="guru_id">' + UI.opsi(users.filter(function (u) { return u.peran === 'GURU'; }).map(function (u) { return [u.id, u.nama + (u.kelas ? ' (Kelas ' + u.kelas + ')' : '')]; }), v) + '</select></div>';
     if (n === 'cp' || n === 'tp' || n === 'keterangan') return '<div class="medan penuh"><label>' + k[1] + '</label><textarea name="' + n + '" rows="' + (n === 'keterangan' ? 2 : 4) + '">' + esc(v) + '</textarea></div>';
@@ -530,6 +625,101 @@ function formRef(tab, r, users) {
   m.el.querySelector('[data-ok]').onclick = function (ev) {
     var d = UI.dataForm($('#fRef', m.el)); if (r.id) d.id = r.id;
     UI.sibuk(ev.currentTarget, function () { return T('ref.simpan', { tabel: tab, rows: [d] }, { lengkap: true }).then(function (res) { m.tutup(); UI.toast(res.message, 'ok'); Router.muatUlang(); }); }).catch(UI.galat);
+  };
+}
+function chipKal(j) { var k = SKEMA.KAL[SKEMA.jenisKal(j)]; return k ? '<span class="chip-kal" style="' + (k.warna ? '--w:' + k.warna : '') + '"><i></i>' + esc(k.label) + '</span>' : esc(j); }
+function legendaKal() {
+  return '<span class="chip-kal" style="--w:' + SKEMA.WARNA_AKHIR_PEKAN.warna + '"><i></i>' + SKEMA.WARNA_AKHIR_PEKAN.label + '</span>' + SKEMA.JENIS_KAL.filter(function (j) { return SKEMA.KAL[j].warna; }).map(chipKal).join('');
+}
+/** Admin: AI menyusun draf CP atau ATP/TP → ditinjau & disunting → disimpan ke referensi. */
+function aiGenRef(tab) {
+  var cp = tab === 'cp', c = BOOT.cfg, draf = [], meta = {};
+  if (!BOOT.aiAktif) return UI.toast('Penyedia AI belum aktif. Pasang kunci API di Pengaturan → Penyedia AI.', 'warn');
+  var m = UI.modal({ judul: 'Generate ' + (cp ? 'Capaian Pembelajaran' : 'ATP / Tujuan Pembelajaran') + ' dengan AI', lebar: true,
+    isi: '<form class="form-grid" id="fGen"><div class="medan"><label>Kurikulum</label><select name="kurikulum">' + UI.opsi([['Mendalam', 'Kurikulum Mendalam'], ['Merdeka', 'Kurikulum Merdeka']], c.kurikulum) + '</select></div>' +
+      (cp ? '<div class="medan"><label>Fase</label><select name="fase">' + UI.opsi([['A', 'Fase A (kelas 1–2)'], ['B', 'Fase B (kelas 3–4)'], ['C', 'Fase C (kelas 5–6)']], 'A') + '</select></div>'
+        : '<div class="medan"><label>Kelas (tingkat)</label><select name="kelas">' + UI.opsi(['1', '2', '3', '4', '5', '6'].map(function (k) { return [k, 'Kelas ' + SKEMA.romawi(k) + ' (Fase ' + SKEMA.fase(k) + ')']; }), '1') + '</select></div><div class="medan"><label>JP per minggu (opsional)</label><input name="jpMinggu" type="number" min="1" max="20" placeholder="target JP setahun = JP × 36"></div>') +
+      '<div class="medan penuh"><label>Mata Pelajaran</label><input name="mapel" list="dlMapelGen" placeholder="Pilih / ketik"><datalist id="dlMapelGen">' + SKEMA.MAPEL.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div></form>' +
+      '<div id="genHasil"></div>',
+    kaki: '<button class="btn btn-sekunder" data-tutup>Tutup</button><button class="btn btn-kuning" data-gen>' + ic('wand-sparkles') + 'Generate</button><button class="btn btn-primer" data-simpan disabled>' + ic('save') + 'Simpan ke Referensi</button>' });
+  var f = $('#fGen', m.el), hasil = $('#genHasil', m.el), bSimpan = m.el.querySelector('[data-simpan]');
+  function gambar() {
+    hasil.innerHTML = draf.length ? '<div class="baris" style="justify-content:space-between;margin:6px 0"><b>' + draf.length + (cp ? ' elemen CP' : ' TP') + ' — periksa & sunting sebelum disimpan</b><span class="lencana l-ai">Draf AI</span></div><div class="tbl-wrap" style="max-height:46vh"><table class="tbl"><thead><tr>' +
+      (cp ? '<th>Elemen</th><th>Capaian Pembelajaran</th>' : '<th>Smt</th><th>Elemen</th><th>Tujuan Pembelajaran</th><th>Materi</th><th>JP</th>') + '<th></th></tr></thead><tbody>' +
+      draf.map(function (r, i) { return '<tr data-i="' + i + '">' + (cp ? '<td style="min-width:150px"><input class="input" data-k="elemen" value="' + esc(r.elemen) + '"></td><td style="min-width:360px"><textarea class="input" rows="4" data-k="cp">' + esc(r.cp) + '</textarea></td>'
+        : '<td><select class="input" data-k="semester">' + UI.opsi(['1', '2'], r.semester) + '</select></td><td style="min-width:130px"><input class="input" data-k="elemen" value="' + esc(r.elemen) + '"></td><td style="min-width:300px"><textarea class="input" rows="3" data-k="tp">' + esc(r.tp) + '</textarea></td><td style="min-width:140px"><input class="input" data-k="materi" value="' + esc(r.materi) + '"></td><td style="width:80px"><input class="input" type="number" min="1" data-k="jp" value="' + esc(r.jp) + '"></td>') +
+        '<td><button type="button" class="btn-ikon" data-buang="' + i + '" aria-label="Hapus baris">' + ic('trash-2', 'sm') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
+      (cp ? '' : '<p class="sub">Total ' + draf.reduce(function (a, r) { return a + (Number(r.jp) || 0); }, 0) + ' JP setahun.</p>') +
+      '<label class="baris" style="font-size:14px;margin-top:8px"><input type="checkbox" id="genGanti" checked> Ganti ' + (cp ? 'CP' : 'TP') + ' yang sudah ada untuk ' + esc(meta.kurikulum) + ' • ' + esc(cp ? 'Fase ' + meta.fase : 'Kelas ' + meta.kelas) + ' • ' + esc(meta.mapel) + '</label>' : '';
+    bSimpan.disabled = !draf.length;
+  }
+  function bacaDraf() { $$('tr[data-i]', hasil).forEach(function (tr) { var r = draf[+tr.dataset.i]; $$('[data-k]', tr).forEach(function (x) { r[x.dataset.k] = x.value; }); }); }
+  hasil.addEventListener('click', function (e) { var b = e.target.closest('[data-buang]'); if (!b) return; bacaDraf(); draf.splice(+b.dataset.buang, 1); gambar(); });
+  m.el.querySelector('[data-gen]').onclick = function (ev) {
+    var d = UI.dataForm(f); if (!d.mapel.trim()) return UI.toast('Isi mata pelajaran.', 'warn');
+    meta = d; ev.currentTarget.dataset.sibuk = 'AI menyusun…';
+    UI.sibuk(ev.currentTarget, function () { return T(cp ? 'ai.cp' : 'ai.tp', d, { batasMs: 240000, lengkap: true }).then(function (r) { draf = r.data.rows; meta.fase = cp ? d.fase : SKEMA.fase(d.kelas); gambar(); UI.toast(r.message + ' (' + r.data.penyedia + ')', 'ok'); }); }).catch(UI.galat);
+  };
+  bSimpan.onclick = function (ev) {
+    bacaDraf(); var ganti = $('#genGanti', m.el).checked, hf = cp ? { kurikulum: meta.kurikulum, fase: meta.fase, mapel: meta.mapel } : { kurikulum: meta.kurikulum, mapel: meta.mapel, kelas: meta.kelas };
+    var rows = draf.map(function (r, i) { return Object.assign({}, r, { urutan: cp ? undefined : i + 1, sumber: 'AI' }); });
+    UI.sibuk(ev.currentTarget, function () { return T('ref.simpan', { tabel: tab, rows: rows, hapusFilter: ganti ? hf : null }, { lengkap: true }).then(function (r) { m.tutup(); UI.toast(r.message, 'ok'); Router.muatUlang(); }); }).catch(UI.galat);
+  };
+}
+/** Impor berkas Kaldik resmi Disdik (.xlsx): Rincian Kalender Pendidikan → kategori resmi, dicek silang dengan sheet Analisis. */
+function imporKaldik() {
+  var rows = [], tahun = BOOT.cfg.tahun, analisis = {}, info = '';
+  var opsiJenis = SKEMA.JENIS_KAL.filter(function (j) { return j !== 'hari efektif'; }).map(function (j) { return [j, SKEMA.KAL[j].label]; });
+  var m = UI.modal({ judul: 'Impor Kalender Pendidikan Resmi', lebar: true,
+    isi: '<p class="sub">Unggah berkas Kaldik dari Dinas Pendidikan (format seperti <i>Kaldik_Disdik_TA_2026-2027.xlsx</i>). Tabel <b>Rincian Kalender Pendidikan</b> dibaca otomatis dan dicek silang dengan sheet <b>Analisis Kalender Pendidikan</b>. Periksa kategori dan tanggal sebelum menyimpan.</p>' +
+      '<div class="unggah"><input type="file" accept=".xlsx,.xls" id="fKaldik"></div><div id="kdHasil"></div>',
+    kaki: '<button class="btn btn-sekunder" data-tutup>Batal</button><button class="btn btn-primer" data-ok disabled>' + ic('upload') + 'Simpan Kalender</button>' });
+  var hasil = $('#kdHasil', m.el), ok = m.el.querySelector('[data-ok]');
+  function barisHtml(r, i) {
+    return '<tr data-i="' + i + '"' + (r.mulai ? '' : ' style="background:var(--merah-lembut)"') + '><td><input type="checkbox" data-k="pakai"' + (r.pakai ? ' checked' : '') + ' aria-label="Pakai baris"></td><td style="min-width:140px">' + esc(r.asli || '(ditambahkan)') + (r.catatan ? '<br><small style="color:var(--oranye)">' + esc(r.catatan) + '</small>' : '') + '</td>' +
+      '<td><input class="input" type="date" data-k="mulai" value="' + esc(r.mulai) + '"></td><td><input class="input" type="date" data-k="selesai" value="' + esc(r.selesai) + '"></td>' +
+      '<td style="min-width:200px"><select class="input" data-k="jenis">' + UI.opsi(opsiJenis, r.jenis) + '</select></td><td style="min-width:220px"><input class="input" data-k="keterangan" value="' + esc(r.keterangan) + '" placeholder="Uraian kegiatan"></td></tr>';
+  }
+  /** Bandingkan jumlah hari libur per bulan (hasil baris impor) dengan sheet Analisis di berkas Kaldik. */
+  function cekSilang() {
+    var box = $('#kdCek', m.el); if (!box) return;
+    if (!Object.keys(analisis).length) { box.innerHTML = ''; return; }
+    var kal = rows.filter(function (r) { return r.pakai && r.mulai; }).map(function (r) { return { mulai: r.mulai, selesai: r.selesai || r.mulai, jenis: r.jenis, keterangan: r.keterangan }; });
+    var hb = BOOT.cfg.hariBelajar || 5, hitung = {}, beda = [];
+    [1, 2].forEach(function (s) { var me = SKEMA.mingguEfektif(kal, { tahun: tahun, semester: s, hariBelajar: hb }); (me.bulan || []).forEach(function (b) { hitung[b.nama + ' ' + b.tahun] = b; }); });
+    var label = { nasional: 'libur nasional', khusus: 'libur khusus Ramadan/Idul Fitri', semester: 'libur semester', akhir: 'libur akhir tahun pelajaran', cuti: 'libur khusus lain/cuti' };
+    Object.keys(analisis).forEach(function (bl) { var a = analisis[bl], h = hitung[bl]; if (!h) return; Object.keys(label).forEach(function (k) { if (a[k] && a[k] !== h[k]) beda.push('<li><b>' + esc(bl) + '</b>: Kaldik resmi mencatat <b>' + a[k] + '</b> hari ' + label[k] + ', baris impor menghasilkan <b>' + h[k] + '</b>.</li>'); }); });
+    box.innerHTML = beda.length ? '<div class="peringatan" style="margin:10px 0">' + ic('triangle-alert') + '<div><p><b>Cek silang dengan sheet Analisis: ' + beda.length + ' perbedaan.</b> Biasanya karena tanggal libur tidak tercantum di Rincian (mis. HUT RI 17 Agustus). Tambahkan baris yang kurang dengan tombol <b>Tambah baris</b>.</p><ul style="margin:6px 0 0;padding-left:18px">' + beda.join('') + '</ul></div></div>'
+      : '<div class="peringatan info" style="margin:10px 0">' + ic('circle-check') + '<p>Cek silang dengan sheet Analisis: jumlah hari libur per bulan sudah cocok.</p></div>';
+  }
+  function gambar() {
+    hasil.innerHTML = '<div class="peringatan info" style="margin:10px 0">' + ic('info') + '<p>Terbaca <b>' + rows.length + ' kegiatan</b> • Tahun Pelajaran <b>' + esc(tahun) + '</b>' + (info ? ' • ' + esc(info) : '') + '. Baris tanpa tanggal pasti (mis. "April 2027") tidak dicentang — isi tanggalnya bila ingin disimpan.</p></div><div id="kdCek"></div>' +
+      '<div class="tbl-wrap" style="max-height:46vh"><table class="tbl"><thead><tr><th></th><th>Tgl (Kaldik)</th><th>Mulai</th><th>Selesai</th><th>Kategori</th><th>Uraian Kegiatan</th></tr></thead><tbody>' + rows.map(barisHtml).join('') + '</tbody></table></div>' +
+      '<div class="baris" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn btn-sekunder btn-sm" data-tambah-kd>' + ic('plus', 'sm') + 'Tambah baris</button><label class="baris" style="font-size:14px"><input type="checkbox" id="kdGanti" checked> Ganti seluruh kalender Tahun Pelajaran ' + esc(tahun) + ' yang sudah ada</label></div>';
+    ok.disabled = !rows.length; cekSilang();
+  }
+  function baca() { $$('tr[data-i]', hasil).forEach(function (tr) { var r = rows[+tr.dataset.i]; $$('[data-k]', tr).forEach(function (x) { r[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; }); if (r.mulai && !r.selesai) r.selesai = r.mulai; }); }
+  hasil.addEventListener('change', function () { baca(); cekSilang(); });
+  hasil.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-tambah-kd]')) return; baca();
+    rows.push({ asli: '', mulai: '', selesai: '', catatan: '', jenis: 'libur nasional', keterangan: '', pakai: true });
+    var tb = $('tbody', hasil); tb.insertAdjacentHTML('beforeend', barisHtml(rows[rows.length - 1], rows.length - 1));
+    var baru = tb.lastElementChild; baru.scrollIntoView({ block: 'nearest' }); $('[data-k=mulai]', baru).focus();
+  });
+  $('#fKaldik', m.el).onchange = function (e) {
+    var file = e.target.files[0]; if (!file) return; hasil.innerHTML = '<p class="sub">Membaca berkas…</p>';
+    Cetak.bacaKaldik(file).then(function (d) {
+      tahun = d.tahun || tahun; analisis = d.analisis || {}; info = d.sheet ? 'sheet "' + d.sheet + '"' : '';
+      rows = d.baris.map(function (b) { var p = SKEMA.parseTglIndo(b.tanggal, tahun); return { asli: b.tanggal, mulai: p.mulai, selesai: p.selesai, catatan: p.catatan, jenis: SKEMA.tebakJenis(b.uraian, p.mulai), keterangan: b.uraian, pakai: !!p.mulai }; });
+      if (!rows.length) { hasil.innerHTML = '<div class="peringatan bahaya">' + ic('circle-alert') + '<p>Tabel "Rincian Kalender Pendidikan" tidak ditemukan pada berkas ini.</p></div>'; return; }
+      gambar();
+    }).catch(UI.galat);
+  };
+  ok.onclick = function () {
+    baca(); var pakai = rows.filter(function (r) { return r.pakai; }), salah = pakai.filter(function (r) { return !r.mulai; });
+    if (salah.length) return UI.toast(salah.length + ' baris tercentang belum memiliki tanggal mulai.', 'warn');
+    UI.sibuk(ok, function () { return T('ref.simpan', { tabel: 'kal', rows: pakai.map(function (r) { return { mulai: r.mulai, selesai: r.selesai || r.mulai, jenis: r.jenis, keterangan: r.keterangan || SKEMA.KAL[r.jenis].label }; }), hapusFilter: $('#kdGanti', m.el).checked ? { tahun: tahun } : null }, { lengkap: true })
+      .then(function (r) { m.tutup(); UI.toast(r.message, 'ok'); Router.muatUlang(); }); }).catch(UI.galat);
   };
 }
 function normalTgl(v) { var s = String(v || '').trim(), m; if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); return s; }
@@ -583,7 +773,7 @@ function formUser(u) {
     '<div class="medan penuh"><label>Nama Lengkap & Gelar</label><input name="nama" value="' + esc(u.nama || '') + '" required></div>' +
     '<div class="medan"><label>Username</label><input name="username" value="' + esc(u.username || '') + '" autocomplete="off" required></div><div class="medan"><label>NIP</label><input name="nip" value="' + esc(u.nip || '') + '" inputmode="numeric"></div>' +
     '<div class="medan"><label>Peran</label><select name="peran">' + UI.opsi([['GURU', 'Guru / Wali Kelas'], ['KEPSEK', 'Kepala Sekolah'], ['ADMIN', 'Admin']], u.peran || 'GURU') + '</select></div>' +
-    '<div class="medan"><label>Kelas Diampu</label><select name="kelas">' + UI.opsi(['1', '2', '3', '4', '5', '6'], u.kelas, '-') + '</select></div>' +
+    '<div class="medan"><label>Kelas Diampu (rombel)</label><select name="kelas">' + UI.opsi(rombelOpsi(u.kelas), u.kelas, '-') + '</select></div>' +
     '<div class="medan"><label>Status</label><select name="aktif">' + UI.opsi([['Ya', 'Aktif'], ['Tidak', 'Nonaktif']], u.aktif || 'Ya') + '</select></div>' +
     '<div class="medan"><label>Sandi ' + (u.id ? '(kosongkan bila tidak diganti)' : '(kosong = dibuat otomatis)') + '</label><input name="sandi" type="password" autocomplete="new-password" minlength="8"></div></form>',
     kaki: '<button class="btn btn-sekunder" data-tutup>Batal</button><button class="btn btn-primer" data-ok>' + ic('save') + 'Simpan</button>' });
@@ -663,13 +853,13 @@ function aturSekolah(ctx, el, rows) {
 }
 function aturTampilan(ctx, el) {
   var c = BOOT.cfg;
-  el.innerHTML = '<div class="grid g2"><div class="kartu"><div class="kartu-h"><div><h3>Wallpaper Aplikasi</h3><p class="sub">Hanya tampil di latar aplikasi, tidak ikut tercetak.</p></div></div>' + kotakUnggah('wallpaper', 'Gambar latar', c.wallpaper, 'JPG/PNG, otomatis dikecilkan ke 1920 px') +
+  el.innerHTML = '<div class="grid g2"><div class="kartu"><div class="kartu-h"><div><h3>Wallpaper Halaman Login</h3><p class="sub">Hanya tampil di halaman login (dashboard masuk), tidak tampil di dalam aplikasi dan tidak ikut tercetak.</p></div></div>' + kotakUnggah('wallpaper', 'Gambar latar', c.wallpaper, 'JPG/PNG, otomatis dikecilkan ke 1920 px') +
     '<div class="medan" style="margin-top:16px"><label>Opacity: <b id="opTeks">' + c.opacity + '%</b></label><input type="range" min="0" max="100" step="1" value="' + c.opacity + '" id="opRange" aria-label="Opacity wallpaper"></div><button class="btn btn-primer" data-simpan>' + ic('save') + 'Simpan Opacity</button></div>' +
-    '<div class="kartu"><div class="kartu-h"><h3>Pratinjau Langsung</h3></div><div class="pratinjau-wall"><div class="w" id="pwW" style="background-image:url(\'' + urlGambar(c.wallpaper, 1000) + '\');opacity:' + c.opacity / 100 + '"></div><div class="isi"><span></span><span></span><span></span><span style="grid-column:span 2"></span><span></span></div></div>' +
+    '<div class="kartu"><div class="kartu-h"><h3>Pratinjau Langsung</h3></div><div class="pratinjau-wall login"><div class="w" id="pwW" style="background-image:url(\'' + urlGambar(c.wallpaper, 1000) + '\');opacity:' + c.opacity / 100 + '"></div><div class="isi"><span class="hero"></span><span class="kartu-login"></span></div></div><p class="sub" style="margin-top:8px">Pratinjau halaman login.</p>' +
     '<p class="sub" style="margin-top:12px">Saran: 15–35% agar teks tetap mudah dibaca. Mode gelap/terang dipilih tiap pengguna lewat tombol bulan/matahari di bilah atas.</p></div></div>';
   pasangUnggah(el);
   var r = $('#opRange', el);
-  r.oninput = function () { $('#opTeks', el).textContent = r.value + '%'; $('#pwW', el).style.opacity = r.value / 100; var w = $('#wallpaper'); if (w && c.wallpaper) w.style.opacity = r.value / 100; };
+  r.oninput = function () { $('#opTeks', el).textContent = r.value + '%'; $('#pwW', el).style.opacity = r.value / 100; };
   $('[data-simpan]', el).onclick = function (e) { UI.sibuk(e.currentTarget, function () { return T('cfg.simpan', { nilai: { WALLPAPER_OPACITY: r.value } }, { lengkap: true }).then(function (x) { BOOT.cfg = x.data; Sesi.terapkanBoot(BOOT); UI.toast('Opacity wallpaper disimpan.', 'ok'); }); }).catch(UI.galat); };
 }
 function aturSistem(ctx, el, s) {

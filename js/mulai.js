@@ -16,6 +16,18 @@
   $('#btnTema').onclick = function () { Tema.ganti(); };
   $('#btnKeluar').onclick = function () { UI.konfirmasi('Keluar dari SI-PERAK AI?', { ok: 'Keluar' }).then(function (y) { if (y) Sesi.keluar(); }); };
   $('#btnNotif').onclick = function (e) { e.preventDefault(); location.hash = ME && ME.peran === 'KEPSEK' ? '#/perangkat?status=final' : '#/perangkat?status=revisi'; };
+  var drop = $('#dropProfil'), bp = $('#btnProfil');
+  function tutupDrop() { drop.hidden = true; bp.setAttribute('aria-expanded', 'false'); }
+  bp.onclick = function (e) { e.stopPropagation(); drop.hidden = !drop.hidden; bp.setAttribute('aria-expanded', String(!drop.hidden)); };
+  document.addEventListener('click', function (e) { if (!drop.hidden && !e.target.closest('.profil-menu')) tutupDrop(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drop.hidden) { tutupDrop(); bp.focus(); } });
+  window.addEventListener('hashchange', tutupDrop);
+  drop.onclick = function (e) {
+    var b = e.target.closest('[data-drop]'); if (!b) return; tutupDrop();
+    if (b.dataset.drop === 'tema') Tema.ganti();
+    if (b.dataset.drop === 'pasang') PWA.instal();
+    if (b.dataset.drop === 'keluar') UI.konfirmasi('Keluar dari SI-PERAK AI?', { ok: 'Keluar' }).then(function (y) { if (y) Sesi.keluar(); });
+  };
   $('#cariGlobal').onkeydown = function (e) { if (e.key === 'Enter' && this.value.trim()) { location.hash = '#/perangkat?q=' + encodeURIComponent(this.value.trim()); this.blur(); } };
   App.mulai();
 })();

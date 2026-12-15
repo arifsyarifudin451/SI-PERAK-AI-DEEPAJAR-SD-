@@ -394,3 +394,48 @@ body.publik .sidebar, body.publik .topbar, body.publik .bottom-nav { display: no
 .ais-info { color: var(--teks) !important; } .ais-info b { color: var(--primer); }
 .tabs > *, .seg > button, .alat > .btn, .alat > .baris .btn { flex-shrink: 0; }
 .matriks td:first-child { white-space: nowrap; }
+
+/* ===================== v1.1 ===================== */
+/* Menu akun (dropdown) */
+.profil-menu { position: relative; }
+.profil-top { border: 0; background: transparent; color: var(--teks-2); }
+.dropdown { position: absolute; right: 0; top: calc(100% + 8px); min-width: 250px; background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; box-shadow: var(--bayang); padding: 8px; z-index: 40; animation: naik .15s ease-out; }
+.dropdown .drop-kepala { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; border-bottom: 1px solid var(--garis); margin-bottom: 6px; }
+.dropdown .drop-kepala b { display: block; font-size: 14px; line-height: 1.25; margin-bottom: 4px; }
+.dropdown a, .dropdown button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; background: none; border-radius: 10px; color: var(--teks); font-weight: 500; font-size: 14px; cursor: pointer; text-align: left; }
+.dropdown a:hover, .dropdown button:hover { background: var(--kartu-2); }
+.dropdown .merah { color: var(--merah); }
+/* Wallpaper hanya di login */
+body.ada-wall .login-sisi { background: transparent; }
+body.ada-wall .login-hero { background: radial-gradient(1200px 600px at 0% 0%, rgba(47,107,255,.86) 0%, rgba(23,58,156,.86) 35%, rgba(11,31,75,.9) 70%, rgba(6,20,54,.92) 100%); }
+.pratinjau-wall.login .isi { grid-template-columns: 1.1fr 1fr; inset: 0; gap: 0; }
+.pratinjau-wall.login .isi .hero { border-radius: 0; background: linear-gradient(135deg, rgba(47,107,255,.85), rgba(11,31,75,.9)); border: 0; opacity: 1; }
+.pratinjau-wall.login .isi .kartu-login { margin: 34px 26px; border-radius: 14px; }
+/* Saran materi pokok */
+.saran-materi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 12.5px; }
+.saran-materi:empty { display: none; }
+.chip-saran { border: 1px solid var(--garis); background: var(--kartu-2); color: var(--teks); border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 12.5px; cursor: pointer; }
+.chip-saran:hover { border-color: var(--primer); }
+.chip-saran.ai { border-color: rgba(122, 92, 255, .45); background: var(--ungu-lembut); }
+/* Kalender Pendidikan format resmi */
+.chip-kal { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip-kal i { width: 12px; height: 12px; border-radius: 3px; background: var(--w, transparent); border: 1px solid var(--garis); flex-shrink: 0; }
+.legenda-kal { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.kaldik-kartu .kd-kepala { text-align: center; display: grid; gap: 2px; margin-bottom: 16px; }
+.kaldik-kartu .kd-kepala b { font-family: 'Bricolage'; font-size: 20px; }
+.kaldik-kartu .kd-kepala span { font-size: 13px; font-weight: 600; color: var(--teks-2); }
+.kaldik-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.kd-bulan { border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; background: #fff; color: #111827; }
+.kd-judul { text-align: center; font-weight: 800; font-size: 13px; padding: 6px; background: #E8EEF9; color: #0B1F4B; letter-spacing: .03em; }
+table.kd { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
+table.kd th { text-align: left; font-size: 9.5px; font-weight: 700; padding: 3px 6px; width: 64px; color: #374151; border-top: 1px solid #E5E7EB; }
+table.kd td { text-align: center; padding: 3px 0; border: 1px solid #E5E7EB; font-weight: 600; cursor: default; }
+table.kd td.info { text-decoration: underline dotted; font-weight: 800; }
+table.tbl tr.jumlah td { font-weight: 800; background: var(--kartu-2); }
+table.analisis th { text-align: center; white-space: normal; min-width: 54px; font-size: 11px; vertical-align: middle; }
+table.analisis th.grup { background: var(--biru-lembut); }
+table.analisis tr.nomor th { font-weight: 600; color: var(--teks-3); }
+table.analisis td:nth-child(2) { white-space: nowrap; }
+@media (max-width: 1100px) { .kaldik-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .kaldik-grid { grid-template-columns: 1fr; } .dropdown { position: fixed; left: 12px; right: 12px; top: 62px; min-width: 0; } }
+@media (max-width: 900px) { .topbar-judul { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .top-kanan { flex-shrink: 0; gap: 2px; } .profil-top { padding: 2px; } }

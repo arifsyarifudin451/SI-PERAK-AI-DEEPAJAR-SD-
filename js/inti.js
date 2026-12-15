@@ -4,7 +4,7 @@
    · Sesi (login 1 panggilan, F5 tanpa menunggu) · Router instan · UI (toast, modal) · Tema · PWA
    ===================================================================== */
 var CFG = window.CONFIG || {};
-var VERSI = '1.0.0';
+var VERSI = '1.1.0';
 /* ------------------------------ util ------------------------------ */
 function $(s, el) { return (el || document).querySelector(s); }
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
@@ -203,9 +203,11 @@ var Tema = {
   ikon: function () { var b = $('#btnTema'); if (b) b.innerHTML = ic(document.documentElement.dataset.tema === 'gelap' ? 'sun' : 'moon'); }
 };
 function urlGambar(id, lebar) { return id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (lebar || 1920) : ''; }
+/** Wallpaper (opacity diatur Admin) HANYA tampil di halaman login. */
 function pasangWallpaper(cfg) {
   var w = $('#wallpaper'); if (!w) return;
-  if (cfg && cfg.wallpaper) { w.style.backgroundImage = 'url("' + urlGambar(cfg.wallpaper) + '")'; w.style.opacity = Math.max(0, Math.min(100, cfg.opacity)) / 100; }
+  var ada = !!(cfg && cfg.wallpaper); document.body.classList.toggle('ada-wall', ada);
+  if (ada) { w.style.backgroundImage = 'url("' + urlGambar(cfg.wallpaper) + '")'; w.style.opacity = Math.max(0, Math.min(100, cfg.opacity)) / 100; }
   else { w.style.backgroundImage = ''; w.style.opacity = 0; }
 }
 
@@ -219,7 +221,7 @@ var Sesi = {
   bootTersimpan: function () { try { return JSON.parse(localStorage.getItem('boot_' + this.uid) || 'null'); } catch (e) { return null; } },
   terapkanBoot: function (b) {
     BOOT = b; ME = b.me; try { localStorage.setItem('boot_' + this.uid, JSON.stringify(b)); } catch (e) { }
-    pasangWallpaper(b.cfg); Shell.gambar();
+    Shell.gambar();
   },
   hapus: function () { try { localStorage.removeItem('boot_' + this.uid); localStorage.removeItem('sesi'); sessionStorage.clear(); } catch (e) { } Data.hapusSemua(); API.token = ''; BOOT = null; ME = null; HST = {}; },
   berakhir: function (pesan) { if (!API.token) return; this.hapus(); UI.toast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'warn'); App.layarLogin(); },
@@ -241,7 +243,7 @@ var HST = {};   // state filter/tab per halaman
 /* ------------------------------ Shell ------------------------------ */
 var MENU = {
   beranda: ['Beranda', 'house'], perangkat: ['Perangkat Pembelajaran', 'book-open'], jurnal: ['Jurnal Mengajar', 'notebook-pen'],
-  'minggu-efektif': ['Minggu Efektif', 'calendar-check'], laporan: ['Laporan', 'chart-column'], referensi: ['Referensi CP/ATP & Kalender', 'book-marked'],
+  'minggu-efektif': ['Kalender & Minggu Efektif', 'calendar-check'], laporan: ['Laporan', 'chart-column'], referensi: ['Referensi CP/ATP & Kalender', 'book-marked'],
   pengguna: ['Manajemen Pengguna', 'users'], pengaturan: ['Pengaturan', 'settings'], profil: ['Profil', 'user']
 };
 var PERAN_NAMA = { ADMIN: 'Admin', KEPSEK: 'Kepala Sekolah', GURU: 'Guru' };
@@ -253,11 +255,12 @@ var Shell = {
     var kur = SKEMA.kur(c.kurikulum);
     $('#kurKartu').innerHTML = '<div class="lbl">' + ic('badge-check', 'sm') + 'Kurikulum Aktif</div><b>' + esc(kur.nama) + '</b><small>Tahun Pelajaran ' + esc(c.tahun) + ' • Semester ' + (c.semester === '2' ? 'Genap' : 'Ganjil') + '</small>';
     $('#chipKur').textContent = 'Kurikulum Aktif: ' + kur.singkat;
-    $('#avatar').textContent = inisial(ME.nama);
+    $('#avatar').textContent = inisial(ME.nama); $('#avatar2').textContent = inisial(ME.nama);
     $('#namaTop').textContent = ME.nama; $('#peranTop').textContent = PERAN_NAMA[ME.peran] + (ME.kelas ? ' Kelas ' + SKEMA.romawi(ME.kelas) : '');
     var bawah = ME.peran === 'ADMIN' ? ['beranda', 'perangkat', 'laporan', 'pengaturan'] : ['beranda', 'perangkat', 'jurnal', 'laporan', 'profil'];
-    $('#bottomNav').innerHTML = bawah.map(function (m) { return '<a href="#/' + m + '" data-menu="' + m + '">' + ic(MENU[m][1]) + '<span>' + (m === 'perangkat' ? 'Perangkat' : m === 'pengaturan' ? 'Atur' : MENU[m][0].split(' ')[0]) + '</span>' + (b[m] ? '<span class="jumlah">' + b[m] + '</span>' : '') + '</a>'; }).join('');
+    $('#bottomNav').innerHTML = bawah.map(function (m) { return '<a href="#/' + m + '" data-menu="' + m + '">' + ic(MENU[m][1]) + '<span>' + (m === 'perangkat' ? 'Perangkat' : m === 'pengaturan' ? 'Atur' : m === 'minggu-efektif' ? 'Kaldik' : MENU[m][0].split(' ')[0]) + '</span>' + (b[m] ? '<span class="jumlah">' + b[m] + '</span>' : '') + '</a>'; }).join('');
     var nb = $('#notifTitik'), tot = b.perangkat || 0; nb.hidden = !tot; nb.textContent = tot;
+    var pb = $('[data-drop=pasang]'); if (pb) pb.hidden = PWA.terpasang();
     Tema.ikon(); this.aktif(Router.id);
   },
   aktif: function (id) {
@@ -343,8 +346,8 @@ var App = {
     }
     this.layarLogin();
   },
-  layarShell: function () { $('#splash').hidden = true; $('#login').hidden = true; $('#shell').hidden = false; },
-  layarPublik: function () { $('#splash').hidden = true; $('#login').hidden = true; $('#shell').hidden = false; document.body.classList.add('publik'); },
+  layarShell: function () { pasangWallpaper(null); $('#splash').hidden = true; $('#login').hidden = true; $('#shell').hidden = false; },
+  layarPublik: function () { pasangWallpaper(null); $('#splash').hidden = true; $('#login').hidden = true; $('#shell').hidden = false; document.body.classList.add('publik'); },
   layarLogin: function () {
     $('#splash').hidden = true; $('#shell').hidden = true; var L = $('#login'); L.hidden = false;
     API.hangatkan('login');

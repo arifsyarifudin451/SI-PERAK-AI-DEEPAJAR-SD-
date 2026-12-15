@@ -16,6 +16,8 @@ var SKEMA = (function () {
       daftarProfil: ['Keimanan dan Ketakwaan terhadap Tuhan YME', 'Kewargaan', 'Penalaran Kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'],
       prinsip: 'Berkesadaran, Bermakna, Menggembirakan',
       tahap: ['Kegiatan Awal', 'Memahami', 'Mengaplikasi', 'Merefleksi', 'Kegiatan Penutup'],
+      regulasi: 'Keputusan Kepala BSKAP Kemendikdasmen Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada PAUD, Jenjang Pendidikan Dasar, dan Menengah (berlaku 16 Juli 2025; untuk Pendidikan Agama dan Budi Pekerti mengikuti perubahan Keputusan Kepala BKPDM Nomor 020 Tahun 2026), struktur kurikulum Permendikdasmen Nomor 13 Tahun 2025, dan Panduan Pembelajaran dan Asesmen dengan Pendekatan Pembelajaran Mendalam',
+      sebutan: 'murid',
       catatanAi: 'Gunakan kerangka Pembelajaran Mendalam: prinsip berkesadaran (mindful), bermakna (meaningful), menggembirakan (joyful); pengalaman belajar memahami, mengaplikasi, merefleksi; sebut Dimensi Profil Lulusan yang relevan.'
     },
     Merdeka: {
@@ -26,6 +28,8 @@ var SKEMA = (function () {
       daftarProfil: ['Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia', 'Berkebinekaan Global', 'Bergotong Royong', 'Mandiri', 'Bernalar Kritis', 'Kreatif'],
       prinsip: 'Berpusat pada peserta didik, berdiferensiasi',
       tahap: ['Pendahuluan', 'Kegiatan Inti', 'Penutup'],
+      regulasi: 'Keputusan Kepala BSKAP Kemendikbudristek Nomor 032/H/KR/2024 tentang Capaian Pembelajaran pada Kurikulum Merdeka, struktur kurikulum Permendikbudristek Nomor 12 Tahun 2024 sebagaimana diubah Permendikdasmen Nomor 13 Tahun 2025, dan Panduan Pembelajaran dan Asesmen Kurikulum Merdeka',
+      sebutan: 'peserta didik',
       catatanAi: 'Gunakan istilah Kurikulum Merdeka: Capaian Pembelajaran, Tujuan Pembelajaran, Profil Pelajar Pancasila, pembelajaran berdiferensiasi, asesmen diagnostik/formatif/sumatif.'
     }
   };
@@ -35,14 +39,41 @@ var SKEMA = (function () {
     'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Bahasa Inggris', 'Koding dan Kecerdasan Artifisial', 'Muatan Lokal'];
 
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var JENIS_KAL = ['libur', 'cuti bersama', 'kegiatan sekolah', 'ujian', 'hari efektif'];
-  var TIDAK_EFEKTIF = { 'libur': 1, 'cuti bersama': 1, 'kegiatan sekolah': 1, 'ujian': 1 };
+  /* Kategori Kalender Pendidikan mengikuti format resmi Disdik (legenda kalender + kolom Analisis Kalender Pendidikan).
+     kat: kolom analisis · kelompok: libur (hari libur) | hetb (hari efektif tanpa belajar) | info | batas */
+  var KAL = {
+    'libur nasional': { label: 'Libur Nasional', kat: 'nasional', kelompok: 'libur', warna: '#C00000', teks: '#fff' },
+    'libur khusus': { label: 'Libur khusus (awal Ramadan & Idul Fitri)', kat: 'khusus', kelompok: 'libur', warna: '#A5A5A5', teks: '#111' },
+    'libur semester': { label: 'Libur Semester', kat: 'semester', kelompok: 'libur', warna: '#DA9EA8', teks: '#111' },
+    'libur akhir tahun': { label: 'Libur Akhir Tahun Pelajaran', kat: 'akhir', kelompok: 'libur', warna: '#E6B8C0', teks: '#111' },
+    'cuti bersama': { label: 'Cuti Bersama / Libur Daerah', kat: 'cuti', kelompok: 'libur', warna: '#D9D2E9', teks: '#111' },
+    'awal masuk': { label: 'Hari Pertama Masuk Sekolah', kat: 'awal', kelompok: 'hetb', warna: '#00B0F0', teks: '#111' },
+    'mpls': { label: 'MPLS', kat: 'mpls', kelompok: 'hetb', warna: '#4A86E8', teks: '#fff' },
+    'penilaian': { label: 'Penilaian Formatif/Sumatif', kat: 'penilaian', kelompok: 'hetb', warna: '#FFC000', teks: '#111' },
+    'pembagian rapor': { label: 'Penandatanganan / Pembagian Rapor', kat: 'rapor', kelompok: 'hetb', warna: '#B4A7D6', teks: '#111' },
+    'tka': { label: 'Perkiraan TKA', kat: 'lain', kelompok: 'hetb', warna: '#92D050', teks: '#111' },
+    'kegiatan sekolah': { label: 'Kegiatan Khusus Sekolah (lain-lain)', kat: 'lain', kelompok: 'hetb', warna: '#F9CB9C', teks: '#111' },
+    'peringatan': { label: 'Hari Peringatan (tetap masuk)', kat: '', kelompok: 'info', warna: '', teks: '' },
+    'hari efektif': { label: 'Batas Masa Belajar Semester', kat: '', kelompok: 'batas', warna: '', teks: '' }
+  };
+  var ALIAS_KAL = { 'libur': 'libur nasional', 'ujian': 'penilaian', 'libur umum': 'libur nasional', 'hari pertama masuk sekolah': 'awal masuk', 'rapor': 'pembagian rapor', 'raport': 'pembagian rapor', 'libur semester ganjil': 'libur semester', 'libur akhir semester': 'libur semester' };
+  var JENIS_KAL = Object.keys(KAL);
+  var WARNA_AKHIR_PEKAN = { warna: '#FF0000', teks: '#fff', label: 'Libur Sabtu–Minggu' };
+  function jenisKal(j) { j = String(j || '').toLowerCase().trim(); return KAL[j] ? j : (ALIAS_KAL[j] || j); }
 
-  function fase(kelas) { var k = Number(kelas) || 0; return k <= 2 ? 'A' : k <= 4 ? 'B' : 'C'; }
-  function romawi(n) { return ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][Number(n)] || String(n || ''); }
+  /* Kelas: tingkat 1–6 + rombel paralel (1A, 1B, 1C, …). Data lama tanpa rombel ('4') tetap dikenali. */
+  var ROMBEL = []; [1, 2, 3, 4, 5, 6].forEach(function (k) { ['A', 'B', 'C'].forEach(function (r) { ROMBEL.push(k + r); }); });
+  function tingkat(kelas) { return parseInt(String(kelas || ''), 10) || 0; }
+  function rombel(kelas) { var m = String(kelas || '').match(/^\s*\d+\s*([A-Za-z]+)/); return m ? m[1].toUpperCase() : ''; }
+  function fase(kelas) { var k = tingkat(kelas); return k <= 2 ? 'A' : k <= 4 ? 'B' : 'C'; }
+  function romawi(n) { var r = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][tingkat(n)]; return r ? r + (rombel(n) ? ' ' + rombel(n) : '') : String(n || ''); }
   function kur(k) { return KURIKULUM[k] || KURIKULUM.Merdeka; }
 
   /* Identitas standar (sumber: auto) — kunci yang sama di semua dokumen */
+  /** Kolom resmi "Analisis Kalender Pendidikan" (Disdik): hari libur, kegiatan khusus sekolah (HETB), hari & minggu efektif. */
+  var KOLOM_ANALISIS = [['no', 'No', 3], ['bulan', 'Bulan', 7.5], ['jumlahHari', 'Jml Hari', 4.5], ['sabtu', 'Sabtu', 4.5], ['ahad', 'Minggu', 4.5], ['nasional', 'Umum / Nasional', 5], ['khusus', 'Puasa / Idul Fitri', 5],
+    ['semester', 'Semester', 4.5], ['akhir', 'Akhir Tahun Pel.', 5], ['cuti', 'Khusus', 4.5], ['libur', 'Jml Libur', 4.5], ['awal', 'Awal Masuk', 4.5], ['mpls', 'MPLS', 4.5], ['penilaian', 'Formatif / Sumatif', 5],
+    ['rapor', 'Bagi Rapor', 4.5], ['lain', 'Lain-lain', 4.5], ['hetb', 'Jml HETB', 4.5], ['sekolah', 'Hari Efektif Sekolah', 5], ['hari', 'Hari Efektif Belajar', 5], ['mingguSekolah', 'Minggu Efektif Sekolah', 5], ['efektif', 'Minggu Efektif', 5]];
   var ID_DASAR = [
     ['sekolah', 'Satuan Pendidikan'], ['mapel', 'Mata Pelajaran'], ['kelas', 'Kelas / Fase'], ['semester', 'Semester'],
     ['tahun', 'Tahun Pelajaran'], ['kurikulum', 'Kurikulum'], ['guru', 'Nama Guru']
@@ -149,9 +180,9 @@ var SKEMA = (function () {
       judul: function () { return 'ANALISIS MINGGU EFEKTIF'; },
       bagian: [
         { id: 'identitas', judul: 'Identitas', tipe: 'kv', sumber: 'auto', tambah: [['hariBelajar', 'Hari Belajar per Minggu']] },
-        { id: 'rincian', judul: 'Rincian per Bulan', tipe: 'tabel', sumber: 'susun',
-          kolom: [['no', 'No', 5], ['bulan', 'Bulan', 14], ['minggu', 'Jml Minggu', 9], ['tidak', 'Minggu Tidak Efektif', 11], ['efektif', 'Minggu Efektif', 10], ['hari', 'Hari Efektif', 9], ['ket', 'Keterangan Kegiatan', 42]] },
-        { id: 'rekap', judul: 'Rekap Semester', tipe: 'kv', sumber: 'susun', kunci: [['minggu', 'Jumlah minggu'], ['tidak', 'Minggu tidak efektif'], ['efektif', 'Minggu efektif'], ['hari', 'Hari efektif'], ['jp', 'Jam pelajaran efektif']] },
+        { id: 'rincian', judul: 'Perincian Jumlah Minggu dan Hari Efektif', tipe: 'tabel', sumber: 'susun', kolom: KOLOM_ANALISIS },
+        { id: 'rekap', judul: 'Rekap Semester', tipe: 'kv', sumber: 'susun', kunci: [['hari', 'Jumlah hari efektif belajar'], ['sekolah', 'Jumlah hari efektif sekolah'], ['efektif', 'Jumlah minggu efektif'], ['jp', 'Jam pelajaran efektif']] },
+        { id: 'kegiatan', judul: 'Rincian Kegiatan Kalender Pendidikan', tipe: 'tabel', sumber: 'susun', kolom: [['no', 'No', 6], ['tanggal', 'Tanggal, Bulan, dan Tahun', 28], ['uraian', 'Uraian Kegiatan', 46], ['jenis', 'Kategori', 20]] },
         { id: 'aturan', judul: 'Dasar Perhitungan', tipe: 'daftar', sumber: 'susun' }
       ]
     },
@@ -178,55 +209,158 @@ var SKEMA = (function () {
   }
   function tglIndo(s) { var t = tgl(s); if (isNaN(t)) return s || ''; var d = new Date(t); return d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
 
+  function bulat1(x) { return Math.round(x * 10) / 10; }
+  /** Normalisasi entri kalender (tanggal UTC, jenis resmi). */
+  function siapkanKal(kalender) {
+    return (kalender || []).filter(function (k) { return !isNaN(tgl(k.mulai)); }).map(function (k) {
+      var a = tgl(k.mulai), b = tgl(k.selesai || k.mulai); return { a: a, b: isNaN(b) || b < a ? a : b, jenis: jenisKal(k.jenis), ket: k.keterangan || '', mulai: k.mulai, selesai: k.selesai || k.mulai };
+    });
+  }
+  var PRIORITAS = ['libur nasional', 'libur khusus', 'libur semester', 'libur akhir tahun', 'cuti bersama', 'awal masuk', 'mpls', 'penilaian', 'pembagian rapor', 'tka', 'kegiatan sekolah'];
   /**
-   * Analisis Minggu Efektif — hanya dari REF_KALENDER (tidak ada tanggal libur bawaan).
-   * Aturan: minggu milik bulan tempat hari Seninnya jatuh; hari belajar Senin–Jumat (5) atau Senin–Sabtu (6);
-   * minggu efektif bila hari efektifnya ≥ 3. Entri "hari efektif" (bila ada) membatasi awal/akhir masa belajar.
+   * Kategori satu hari (satu kategori per hari, tanpa hitung ganda):
+   * Sabtu/Minggu → libur (urutan prioritas) → di luar masa belajar → kegiatan khusus sekolah (HETB) → efektif belajar.
+   */
+  function kategoriHari(t, kal, hb, batas) {
+    var dow = new Date(t).getUTCDay(), ket = [];
+    kal.forEach(function (k) { if (t >= k.a && t <= k.b && k.jenis !== 'hari efektif') ket.push(k.ket || (KAL[k.jenis] || {}).label || k.jenis); });
+    if (dow === 0) return { kat: 'ahad', jenis: 'akhir pekan', ket: ket };
+    if (dow === 6 && hb === 5) return { kat: 'sabtu', jenis: 'akhir pekan', ket: ket };
+    for (var i = 0; i < PRIORITAS.length; i++) {
+      var j = PRIORITAS[i];
+      for (var x = 0; x < kal.length; x++) if (kal[x].jenis === j && t >= kal[x].a && t <= kal[x].b) {
+        if (KAL[j].kelompok === 'libur' || !batas || (t >= batas.a && t <= batas.b)) return { kat: KAL[j].kat, jenis: j, ket: ket };
+      }
+    }
+    if (batas && (t < batas.a || t > batas.b)) return { kat: 'cuti', jenis: 'luar', ket: ket.length ? ket : ['Di luar masa belajar'] };
+    return { kat: 'efektif', jenis: '', ket: ket };
+  }
+  function batasMasa(kal, mulai, selesai) {
+    var bt = kal.filter(function (k) { return k.jenis === 'hari efektif' && k.b >= mulai && k.a <= selesai; });
+    return bt.length ? { a: Math.min.apply(null, bt.map(function (k) { return k.a; })), b: Math.max.apply(null, bt.map(function (k) { return k.b; })) } : null;
+  }
+  /**
+   * Analisis Minggu Efektif — format resmi "Analisis Kalender Pendidikan" (Disdik), hanya dari REF_KALENDER.
+   * Jumlah Hari Efektif Sekolah = Jumlah Hari − Hari Libur; Hari Efektif Belajar = Hari Efektif Sekolah − Kegiatan Khusus (HETB);
+   * Minggu Efektif = Hari Efektif Belajar ÷ hari belajar per minggu (5 atau 6).
    */
   function mingguEfektif(kalender, o) {
     o = o || {}; var hb = Number(o.hariBelajar) === 6 ? 6 : 5, r = rentangSemester(o.tahun, o.semester);
-    var hasil = { ok: false, peringatan: '', bulan: [], total: { minggu: 0, tidak: 0, efektif: 0, hari: 0, jp: 0 }, hariBelajar: hb };
+    var KOSONG = function () { return { jumlahHari: 0, sabtu: 0, ahad: 0, nasional: 0, khusus: 0, semester: 0, akhir: 0, cuti: 0, libur: 0, awal: 0, mpls: 0, penilaian: 0, rapor: 0, lain: 0, hetb: 0, sekolah: 0, hari: 0, mingguSekolah: 0, efektif: 0, minggu: 0, tidak: 0 }; };
+    var hasil = { ok: false, peringatan: '', bulan: [], total: KOSONG(), hariBelajar: hb, semester: Number(o.semester) === 2 ? 2 : 1 };
+    hasil.total.jp = 0;
     if (!r) { hasil.peringatan = 'Tahun pelajaran tidak valid (contoh: 2025/2026).'; return hasil; }
-    var kal = (kalender || []).filter(function (k) { return !isNaN(tgl(k.mulai)); }).map(function (k) {
-      var a = tgl(k.mulai), b = tgl(k.selesai || k.mulai); return { a: a, b: isNaN(b) ? a : b, jenis: String(k.jenis || '').toLowerCase().trim(), ket: k.keterangan || '' };
-    }).filter(function (k) { return k.b >= r.mulai && k.a <= r.selesai; });
+    var kal = siapkanKal(kalender).filter(function (k) { return k.b >= r.mulai && k.a <= r.selesai; });
     if (!kal.length) { hasil.peringatan = 'Kalender pendidikan semester ini belum diisi Admin. Analisis Minggu Efektif tidak dihitung.'; return hasil; }
-    var batas = kal.filter(function (k) { return k.jenis === 'hari efektif'; });
-    var awal = batas.length ? Math.min.apply(null, batas.map(function (k) { return k.a; })) : r.mulai;
-    var akhir = batas.length ? Math.max.apply(null, batas.map(function (k) { return k.b; })) : r.selesai;
-    var libur = kal.filter(function (k) { return TIDAK_EFEKTIF[k.jenis]; });
-    function tidakEfektif(t) { for (var i = 0; i < libur.length; i++) if (t >= libur[i].a && t <= libur[i].b) return libur[i]; return null; }
-    var peta = {};
-    // Senin pertama pada/ sebelum awal semester
-    var senin = r.mulai - ((new Date(r.mulai).getUTCDay() + 6) % 7) * HARI;
-    for (var s = senin; s <= r.selesai; s += 7 * HARI) {
-      var dS = new Date(s), kunci = dS.getUTCFullYear() * 12 + dS.getUTCMonth();
-      if (s < r.mulai) kunci = new Date(r.mulai).getUTCFullYear() * 12 + new Date(r.mulai).getUTCMonth();
-      var ef = 0, ket = [];
-      for (var h = 0; h < hb; h++) {
-        var t = s + h * HARI; if (t < r.mulai || t > r.selesai) continue;
-        if (t < awal || t > akhir) { ket.push('Di luar masa belajar'); continue; }
-        var l = tidakEfektif(t); if (l) { ket.push(l.ket || l.jenis); continue; }
-        ef++;
-      }
-      var b = peta[kunci] = peta[kunci] || { kunci: kunci, pekan: [], hari: 0, ket: {} };
-      b.pekan.push({ mulai: iso(s), hari: ef, efektif: ef >= 3 });
-      b.hari += ef; ket.forEach(function (k) { b.ket[k] = 1; });
+    var batas = batasMasa(kal, r.mulai, r.selesai), peta = {}, urut = [];
+    for (var t = r.mulai; t <= r.selesai; t += HARI) {
+      var d = new Date(t), kb = d.getUTCFullYear() * 12 + d.getUTCMonth();
+      if (!peta[kb]) { peta[kb] = KOSONG(); peta[kb].kunci = kb; peta[kb].ketMap = {}; urut.push(kb); }
+      var b = peta[kb], k = kategoriHari(t, kal, hb, batas); b.jumlahHari++;
+      if (k.kat !== 'efektif') b[k.kat]++;
+      k.ket.forEach(function (x) { if (k.kat !== 'ahad' && k.kat !== 'sabtu') b.ketMap[x] = 1; });
     }
-    Object.keys(peta).map(Number).sort(function (a, c) { return a - c; }).forEach(function (k) {
-      var b = peta[k], ef = b.pekan.filter(function (p) { return p.efektif; }).length;
-      hasil.bulan.push({ nama: BULAN[k % 12], tahun: Math.floor(k / 12), minggu: b.pekan.length, efektif: ef, tidak: b.pekan.length - ef, hari: b.hari, pekan: b.pekan,
-        ket: Object.keys(b.ket).filter(function (x) { return x !== 'Di luar masa belajar'; }).join('; ') || (b.ket['Di luar masa belajar'] ? 'Di luar masa belajar' : '') });
+    // pekan (Senin) untuk penjadwalan PROSEM: efektif bila ≥ 3 hari belajar
+    var senin = r.mulai - ((new Date(r.mulai).getUTCDay() + 6) % 7) * HARI;
+    for (var s2 = senin; s2 <= r.selesai; s2 += 7 * HARI) {
+      var kb2 = s2 < r.mulai ? urut[0] : new Date(s2).getUTCFullYear() * 12 + new Date(s2).getUTCMonth(), ef = 0;
+      for (var h = 0; h < hb; h++) { var th = s2 + h * HARI; if (th >= r.mulai && th <= r.selesai && kategoriHari(th, kal, hb, batas).kat === 'efektif') ef++; }
+      var bb = peta[kb2]; if (!bb) continue; (bb.pekan = bb.pekan || []).push({ mulai: iso(s2), hari: ef, efektif: ef >= 3 });
+    }
+    urut.forEach(function (kb) {
+      var b = peta[kb];
+      b.libur = b.sabtu + b.ahad + b.nasional + b.khusus + b.semester + b.akhir + b.cuti;
+      b.hetb = b.awal + b.mpls + b.penilaian + b.rapor + b.lain;
+      b.sekolah = b.jumlahHari - b.libur; b.hari = b.sekolah - b.hetb;
+      b.mingguSekolah = bulat1(b.sekolah / hb); b.efektif = bulat1(b.hari / hb);
+      b.pekan = b.pekan || []; b.minggu = b.pekan.length; b.tidak = Math.max(0, bulat1(b.minggu - b.efektif));
+      b.nama = BULAN[kb % 12]; b.tahun = Math.floor(kb / 12); b.ket = Object.keys(b.ketMap).join('; '); delete b.ketMap; delete b.kunci;
+      hasil.bulan.push(b);
+      Object.keys(hasil.total).forEach(function (x) { if (typeof b[x] === 'number' && x !== 'efektif' && x !== 'mingguSekolah' && x !== 'tidak') hasil.total[x] += b[x]; });
     });
-    hasil.bulan.forEach(function (b) { hasil.total.minggu += b.minggu; hasil.total.tidak += b.tidak; hasil.total.efektif += b.efektif; hasil.total.hari += b.hari; });
-    hasil.total.jp = hasil.total.efektif * (Number(o.jpMinggu) || 0);
+    hasil.total.mingguSekolah = bulat1(hasil.total.sekolah / hb); hasil.total.efektif = bulat1(hasil.total.hari / hb);
+    hasil.total.tidak = Math.max(0, bulat1(hasil.total.minggu - hasil.total.efektif));
+    hasil.total.jp = Math.floor(hasil.total.hari * (Number(o.jpMinggu) || 0) / hb);
     hasil.ok = true; return hasil;
+  }
+
+  /** Teks tanggal ala Kaldik: "13 - 17 Juli 2026", "22 Desember 2026 - 4 Januari 2027". */
+  function teksRentang(mulai, selesai) {
+    var a = tgl(mulai), b = tgl(selesai || mulai); if (isNaN(a)) return mulai || ''; if (isNaN(b) || b === a) return tglIndo(mulai);
+    var da = new Date(a), db = new Date(b);
+    if (da.getUTCFullYear() !== db.getUTCFullYear()) return tglIndo(mulai) + ' - ' + tglIndo(selesai);
+    if (da.getUTCMonth() !== db.getUTCMonth()) return da.getUTCDate() + ' ' + BULAN[da.getUTCMonth()] + ' - ' + tglIndo(selesai);
+    return da.getUTCDate() + ' - ' + tglIndo(selesai);
+  }
+  /**
+   * Kalender Pendidikan format resmi satu tahun pelajaran: 12 bulan (Juli–Juni), tiap hari berkategori,
+   * Rincian Kalender Pendidikan, dan Analisis Kalender Pendidikan dua semester.
+   */
+  function kaldik(kalender, o) {
+    o = o || {}; var hb = Number(o.hariBelajar) === 6 ? 6 : 5, y = String(o.tahun || '').match(/(\d{4})\D+(\d{4})/);
+    if (!y) return { ok: false, peringatan: 'Tahun pelajaran tidak valid.' };
+    var mulai = Date.UTC(+y[1], 6, 1), selesai = Date.UTC(+y[2], 5, 30), kal = siapkanKal(kalender).filter(function (k) { return k.b >= mulai && k.a <= selesai; });
+    var b1 = batasMasa(kal, mulai, Date.UTC(+y[1], 11, 31)), b2 = batasMasa(kal, Date.UTC(+y[2], 0, 1), selesai), bulan = [];
+    for (var m = 0; m < 12; m++) {
+      var th = m < 6 ? +y[1] : +y[2], bl = (m + 6) % 12, hari = [], n = new Date(Date.UTC(th, bl + 1, 0)).getUTCDate();
+      for (var d = 1; d <= n; d++) {
+        var t = Date.UTC(th, bl, d), k = kategoriHari(t, kal, hb, m < 6 ? b1 : b2);
+        hari.push({ tgl: d, dow: new Date(t).getUTCDay(), jenis: k.jenis, kat: k.kat, ket: k.ket });
+      }
+      bulan.push({ nama: BULAN[bl], tahun: th, hari: hari });
+    }
+    var rincian = kal.filter(function (k) { return k.jenis !== 'hari efektif'; }).sort(function (a, b) { return a.a - b.a || a.b - b.b; })
+      .map(function (k, i) { return { no: i + 1, tanggal: teksRentang(k.mulai, k.selesai), uraian: k.ket || (KAL[k.jenis] || {}).label || k.jenis, jenis: (KAL[k.jenis] || {}).label || k.jenis, kode: k.jenis }; });
+    return { ok: kal.length > 0, peringatan: kal.length ? '' : 'Kalender pendidikan tahun pelajaran ini belum diisi Admin.', tahun: y[1] + '/' + y[2], hariBelajar: hb, bulan: bulan, rincian: rincian,
+      analisis: [mingguEfektif(kalender, { tahun: o.tahun, semester: 1, hariBelajar: hb }), mingguEfektif(kalender, { tahun: o.tahun, semester: 2, hariBelajar: hb })] };
+  }
+
+  /* ---------------------- Impor Kaldik resmi (teks bebas) ---------------------- */
+  var BLN_ALIAS = { jan: 0, januari: 0, feb: 1, februari: 1, febuari: 1, pebruari: 1, mar: 2, maret: 2, apr: 3, april: 3, mei: 4, jun: 5, juni: 5, jul: 6, juli: 6, agu: 7, agt: 7, agus: 7, agustus: 7, sep: 8, sept: 8, september: 8, okt: 9, oktober: 9, nov: 10, nop: 10, november: 10, nopember: 10, des: 11, desember: 11 };
+  /**
+   * "24 Juni -11 Juli 2026", "13 - 17 Juli 2026", "22 Des 2026 - 4 Jan 2027", "8-10 Febuari 2027", "6  Juni 2027".
+   * Tahun yang tidak cocok dengan tahun pelajaran (mis. salah ketik 2025) disesuaikan: Juli–Desember → tahun pertama, Januari–Juni → tahun kedua.
+   */
+  function parseTglIndo(teks, tahunTP) {
+    var s = String(teks || '').toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim(), y = String(tahunTP || '').match(/(\d{4})\D+(\d{4})/), catatan = '';
+    s = s.replace(/(\d{4})/g, ' #$1 ');
+    var bag = s.split('-').map(function (x) { return x.trim(); }).filter(String), titik = [];
+    bag.forEach(function (x) { var hari = (x.match(/(^|\s)(\d{1,2})(?=\s|$)/) || [])[2], bln = null, th = (x.match(/#(\d{4})/) || [])[1]; x.replace(/[a-z]+/g, function (w) { if (BLN_ALIAS[w] !== undefined && bln === null) bln = BLN_ALIAS[w]; return w; }); titik.push({ d: hari ? +hari : null, m: bln, y: th ? +th : null }); });
+    if (!titik.length || titik.every(function (p) { return p.d === null; })) return { mulai: '', selesai: '', catatan: 'Tanggal tidak spesifik — isi manual.' };
+    for (var i = titik.length - 2; i >= 0; i--) { if (titik[i].m === null) titik[i].m = titik[i + 1].m; if (titik[i].y === null) titik[i].y = titik[i + 1].y; }
+    var a = titik[0], b = titik[titik.length - 1];
+    if (a.m === null || a.d === null) return { mulai: '', selesai: '', catatan: 'Tanggal tidak terbaca — isi manual.' };
+    function sesuaikan(p) {                                                   // tahun di luar tahun pelajaran (salah ketik) → disesuaikan menurut bulan
+      if (!y || !p.y) { if (y && !p.y) p.y = p.m >= 6 ? +y[1] : +y[2]; return; }
+      if (p.y !== +y[1] && p.y !== +y[2]) { var harus = p.m >= 6 ? +y[1] : +y[2]; catatan = 'Tahun disesuaikan dengan tahun pelajaran (' + p.y + ' → ' + harus + ').'; p.y = harus; }
+    }
+    sesuaikan(a); if (b.d === null) b = a; else if (b !== a) sesuaikan(b);
+    var ia = iso(Date.UTC(a.y, a.m, a.d)), ib = iso(Date.UTC(b.y, b.m, b.d));
+    if (ib < ia) ib = ia;
+    return { mulai: ia, selesai: ib, catatan: catatan };
+  }
+  /** Tebak kategori resmi dari uraian kegiatan Kaldik. */
+  function tebakJenis(uraian, mulai) {
+    var u = String(uraian || '').toLowerCase(), bl = Number(String(mulai || '').slice(5, 7));
+    if (/libur akhir semester genap|libur akhir tahun|kenaikan kelas/.test(u)) return 'libur akhir tahun';
+    if (/libur (akhir )?semester|libur semester/.test(u)) return 'libur semester';
+    if (/libur khusus|awal rama|ramadhan|ramadan|idul ?fitri|lebaran/.test(u) && /libur|perkiraan libur/.test(u)) return 'libur khusus';
+    if (/cuti bersama|libur daerah/.test(u)) return 'cuti bersama';
+    if (/sumpah pemuda|hari pahlawan|pendidikan nasional|hari jadi|hari guru|hari anak|kesaktian|hari ibu|hari kartini|hari batik|hari santri/.test(u)) return 'peringatan';
+    if (/hari pertama|awal masuk|awal tahun (ajaran|pelajaran)/.test(u)) return 'awal masuk';
+    if (/\bmpls\b|pengenalan lingkungan/.test(u)) return 'mpls';
+    if (/\btka\b|tes kemampuan akademik|asesmen nasional|\banbk\b/.test(u)) return 'tka';
+    if (/\b(sumatif|formatif|penilaian|asesmen|ujian|pts|pas|pat|sts|sas)\b/.test(u)) return 'penilaian';
+    if (/\b(rapor|raport)\b/.test(u)) return 'pembagian rapor';
+    if (/\b(spmb|ppdb|class ?meeting|porseni|kegiatan)\b/.test(u)) return 'kegiatan sekolah';
+    if (/idul|natal|tahun baru|isra|mi.?raj|imlek|nyepi|jumat agung|wafat|paskah|waisak|kenaikan|buruh|pancasila|maulid|kemerdekaan|hijri|muharram|hari raya/.test(u)) return 'libur nasional';
+    return bl ? 'kegiatan sekolah' : 'kegiatan sekolah';
   }
 
   /* ---------------------- Penyusun deterministik ---------------------- */
   function cocokTp(tp, o) {
     var kls = String(tp.kelas || '').trim();
-    return tp.kurikulum === o.kurikulum && tp.mapel === o.mapel && (kls ? kls === String(o.kelas) : tp.fase === fase(o.kelas));
+    return tp.kurikulum === o.kurikulum && tp.mapel === o.mapel && (kls ? tingkat(kls) === tingkat(o.kelas) : tp.fase === fase(o.kelas));
   }
   function urutTp(a) { return a.slice().sort(function (x, y) { return (Number(x.urutan) || 999) - (Number(y.urutan) || 999); }); }
   /** Bagi TP ke semester: kolom semester bila diisi; bila kosong, separuh pertama → semester 1. */
@@ -248,7 +382,7 @@ var SKEMA = (function () {
     [1, 2].forEach(function (s) {
       var tp = tpSemester(tpRows, s), mef = s === 1 ? mef1 : mef2, pakai = 0;
       tp.forEach(function (t, i) { var jp = Number(t.jp) || 0; pakai += jp; baris.push({ semester: s, no: i + 1, tp: t.tp, materi: t.materi, jp: jp, minggu: jpm ? Math.ceil(jp / jpm) : '', ket: '' }); });
-      var me = mef && mef.ok ? mef.total.efektif : null, ada = me != null && jpm ? me * jpm : null;
+      var me = mef && mef.ok ? mef.total.efektif : null, ada = me != null && jpm ? Math.floor(mef.total.hari * jpm / (mef.hariBelajar || 5)) : null;
       rekap.push({ semester: s === 1 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)', mingguEfektif: me == null ? 'Kalender belum diisi' : me, jpTersedia: ada == null ? '-' : ada, jpTerpakai: pakai,
         status: ada == null ? 'Belum dapat dicek' : pakai > ada ? 'Melebihi ' + (pakai - ada) + ' JP' : 'Sesuai (sisa ' + (ada - pakai) + ' JP)' });
     });
@@ -271,14 +405,21 @@ var SKEMA = (function () {
     catatan.push('Kolom abu-abu = minggu tidak efektif menurut kalender pendidikan.');
     return { prosem: { bulan: mef.bulan.map(function (b) { return { nama: b.nama, tahun: b.tahun, efektif: b.pekan.map(function (p) { return p.efektif; }) }; }), baris: baris }, catatan: catatan };
   }
-  function susunMef(mef) {
-    if (!mef.ok) return { rincian: [], rekap: {}, aturan: [mef.peringatan] };
+  function susunMef(mef, kalender) {
+    if (!mef.ok) return { rincian: [], rekap: {}, kegiatan: [], aturan: [mef.peringatan] };
+    var rows = mef.bulan.map(function (b, i) { var o = { no: i + 1, bulan: b.nama + ' ' + b.tahun }; KOLOM_ANALISIS.slice(2).forEach(function (k) { o[k[0]] = b[k[0]]; }); return o; });
+    var jml = { no: '', bulan: 'JUMLAH SEMESTER ' + (mef.semester === 2 ? 'GENAP' : 'GANJIL') }; KOLOM_ANALISIS.slice(2).forEach(function (k) { jml[k[0]] = mef.total[k[0]]; });
+    var r = mef.bulan.length ? { a: Date.UTC(mef.bulan[0].tahun, BULAN.indexOf(mef.bulan[0].nama), 1), b: Date.UTC(mef.bulan[mef.bulan.length - 1].tahun, BULAN.indexOf(mef.bulan[mef.bulan.length - 1].nama) + 1, 0) } : null;
+    var keg = r ? siapkanKal(kalender).filter(function (k) { return k.jenis !== 'hari efektif' && k.b >= r.a && k.a <= r.b; }).sort(function (x, y) { return x.a - y.a; })
+      .map(function (k, i) { return { no: i + 1, tanggal: teksRentang(k.mulai, k.selesai), uraian: k.ket || (KAL[k.jenis] || {}).label || k.jenis, jenis: (KAL[k.jenis] || {}).label || k.jenis }; }) : [];
     return {
-      rincian: mef.bulan.map(function (b, i) { return { no: i + 1, bulan: b.nama + ' ' + b.tahun, minggu: b.minggu, tidak: b.tidak, efektif: b.efektif, hari: b.hari, ket: b.ket || '-' }; }),
-      rekap: { minggu: mef.total.minggu, tidak: mef.total.tidak, efektif: mef.total.efektif, hari: mef.total.hari, jp: mef.total.jp ? mef.total.jp + ' JP' : '-' },
-      aturan: ['Tanggal libur, cuti bersama, ujian, dan kegiatan sekolah diambil dari Kalender Pendidikan yang diisi Admin.',
-        'Hari belajar: Senin–' + (mef.hariBelajar === 6 ? 'Sabtu' : 'Jumat') + '. Minggu dihitung pada bulan tempat hari Seninnya jatuh.',
-        'Minggu dihitung efektif bila memiliki minimal 3 hari belajar efektif.']
+      rincian: rows.concat([jml]),
+      rekap: { hari: mef.total.hari + ' hari', sekolah: mef.total.sekolah + ' hari', efektif: mef.total.efektif + ' minggu', jp: mef.total.jp ? mef.total.jp + ' JP' : '-' },
+      kegiatan: keg,
+      aturan: ['Format mengikuti Analisis Kalender Pendidikan resmi Dinas Pendidikan; tanggal diambil dari Kalender Pendidikan yang diisi Admin.',
+        'Hari Efektif Sekolah = Jumlah Hari − Hari Libur (Sabtu' + (mef.hariBelajar === 6 ? ' tidak libur' : '') + ', Minggu, libur nasional, libur khusus, libur semester, akhir tahun pelajaran, cuti bersama).',
+        'Hari Efektif Belajar = Hari Efektif Sekolah − Kegiatan Khusus Sekolah (awal masuk, MPLS, formatif/sumatif, pembagian rapor, lain-lain).',
+        'Minggu Efektif = Hari Efektif Belajar ÷ ' + mef.hariBelajar + ' hari belajar per minggu. Satu hari dihitung satu kategori (tanpa hitung ganda).']
     };
   }
   function susunJurnal(rows) {
@@ -291,7 +432,7 @@ var SKEMA = (function () {
   /** Bangun objek identitas (sumber: auto). */
   function identitas(jenis, m, cfg) {
     var d = JENIS[jenis], o = {}, k = kur(m.kurikulum);
-    var nilai = { sekolah: cfg.NAMA_SEKOLAH || '', mapel: m.mapel || '', kelas: (m.kelas ? romawi(m.kelas) + ' (' + m.kelas + ') / Fase ' + fase(m.kelas) : ''),
+    var nilai = { sekolah: cfg.NAMA_SEKOLAH || '', mapel: m.mapel || '', kelas: (m.kelas ? romawi(m.kelas) + ' / Fase ' + fase(m.kelas) : ''),
       semester: m.semester ? (Number(m.semester) === 2 ? '2 (Genap)' : '1 (Ganjil)') : (jenis === 'prota' || jenis === 'atp' ? '1 dan 2' : ''),
       tahun: m.tahun || cfg.TAHUN_PELAJARAN || '', kurikulum: k.nama, guru: m.guru || '', fase: m.kelas ? 'Fase ' + fase(m.kelas) : '',
       materi: m.materi || '', alokasi: m.alokasi ? m.alokasi + ' JP' + (m.menitJp ? ' (' + m.alokasi + ' × ' + m.menitJp + ' menit)' : '') : '',
@@ -312,7 +453,8 @@ var SKEMA = (function () {
   function bagian(jenis, id) { var d = JENIS[jenis]; for (var i = 0; i < d.bagian.length; i++) if (d.bagian[i].id === id) return d.bagian[i]; return null; }
 
   return {
-    KURIKULUM: KURIKULUM, MAPEL: MAPEL, BULAN: BULAN, JENIS: JENIS, URUTAN: URUTAN, JENIS_KAL: JENIS_KAL,
+    KURIKULUM: KURIKULUM, MAPEL: MAPEL, BULAN: BULAN, JENIS: JENIS, URUTAN: URUTAN, JENIS_KAL: JENIS_KAL, KAL: KAL, WARNA_AKHIR_PEKAN: WARNA_AKHIR_PEKAN, KOLOM_ANALISIS: KOLOM_ANALISIS, ROMBEL: ROMBEL,
+    jenisKal: jenisKal, tingkat: tingkat, rombel: rombel, kaldik: kaldik, teksRentang: teksRentang, parseTglIndo: parseTglIndo, tebakJenis: tebakJenis, kategoriHari: kategoriHari,
     fase: fase, romawi: romawi, kur: kur, tgl: tgl, iso: iso, tglIndo: tglIndo, rentangSemester: rentangSemester,
     mingguEfektif: mingguEfektif, cocokTp: cocokTp, urutTp: urutTp, tpSemester: tpSemester,
     susunAtp: susunAtp, susunProta: susunProta, susunProsem: susunProsem, susunMef: susunMef, susunJurnal: susunJurnal,

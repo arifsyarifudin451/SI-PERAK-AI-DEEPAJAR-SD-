@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="SI-PERAK AI">
   <link rel="preload" href="./fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/style.css?v=1.0.0">
+  <link rel="stylesheet" href="./css/style.css?v=1.1.0">
   <script>try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'gelap'; } catch (e) { }</script>
 </head>
 <body>
@@ -75,7 +75,16 @@
           <span id="offline" class="lencana l-revisi" hidden><svg class="ic sm"><use href="#i-wifi-off"/></svg>Offline</span>
           <a class="btn-ikon" href="#/perangkat?status=" id="btnNotif" aria-label="Notifikasi"><svg class="ic"><use href="#i-bell"/></svg><span class="titik" id="notifTitik" hidden></span></a>
           <button class="btn-ikon" id="btnTema" aria-label="Ganti tema"></button>
-          <a class="profil-top" href="#/profil"><span class="avatar" id="avatar">?</span><span class="teks"><b id="namaTop"></b><span class="peran-chip" id="peranTop"></span></span></a>
+          <div class="profil-menu">
+            <button class="profil-top" id="btnProfil" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun"><span class="avatar" id="avatar">?</span><svg class="ic sm"><use href="#i-chevron-down"/></svg></button>
+            <div class="dropdown" id="dropProfil" role="menu" hidden>
+              <div class="drop-kepala"><span class="avatar" id="avatar2">?</span><div><b id="namaTop"></b><span class="peran-chip" id="peranTop"></span></div></div>
+              <a href="#/profil" role="menuitem"><svg class="ic sm"><use href="#i-user-cog"/></svg>Profil & Akun</a>
+              <button type="button" role="menuitem" data-drop="tema"><svg class="ic sm"><use href="#i-moon"/></svg>Mode Gelap / Terang</button>
+              <button type="button" role="menuitem" data-drop="pasang"><svg class="ic sm"><use href="#i-smartphone"/></svg>Pasang Aplikasi di HP</button>
+              <button type="button" role="menuitem" data-drop="keluar" class="merah"><svg class="ic sm"><use href="#i-log-out"/></svg>Keluar</button>
+            </div>
+          </div>
         </div>
       </header>
       <main class="konten" id="isi" tabindex="-1"></main>
@@ -85,13 +94,13 @@
   </div>
   <div id="toasts" role="status" aria-live="polite"></div>
 
-  <script src="./js/config.js?v=1.0.0"></script>
-  <script src="./js/ikon.js?v=1.0.0"></script>
-  <script src="./js/skema.js?v=1.0.0" defer></script>
-  <script src="./js/inti.js?v=1.0.0" defer></script>
-  <script src="./js/render.js?v=1.0.0" defer></script>
-  <script src="./js/cetak.js?v=1.0.0" defer></script>
-  <script src="./js/halaman.js?v=1.0.0" defer></script>
-  <script src="./js/mulai.js?v=1.0.0" defer></script>
+  <script src="./js/config.js?v=1.1.0"></script>
+  <script src="./js/ikon.js?v=1.1.0"></script>
+  <script src="./js/skema.js?v=1.1.0" defer></script>
+  <script src="./js/inti.js?v=1.1.0" defer></script>
+  <script src="./js/render.js?v=1.1.0" defer></script>
+  <script src="./js/cetak.js?v=1.1.0" defer></script>
+  <script src="./js/halaman.js?v=1.1.0" defer></script>
+  <script src="./js/mulai.js?v=1.1.0" defer></script>
 </body>
 </html>

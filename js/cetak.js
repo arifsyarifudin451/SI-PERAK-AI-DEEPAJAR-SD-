@@ -70,7 +70,7 @@ var Cetak = {
     if (b.tipe === 'tabel') {
       var rows = Render.kosong(v) ? [[{ content: b.sumber === 'ref' ? '(Belum diisi Admin)' : '-', colSpan: b.kolom.length }]] : v.map(function (r) { return b.kolom.map(function (k) { return String(r[k[0]] == null ? '' : r[k[0]]); }); });
       var cs = {}; b.kolom.forEach(function (k, i) { cs[i] = { cellWidth: c.lebar * k[2] / 100 }; });
-      return this._tabel(c, [b.kolom.map(function (k) { return k[1]; })], rows, { ukuran: jenis === 'jurnal' || jenis === 'silabus' ? 8 : 9, opsi: { columnStyles: cs } });
+      return this._tabel(c, [b.kolom.map(function (k) { return k[1]; })], rows, { ukuran: b.kolom.length > 12 ? 6.5 : jenis === 'jurnal' || jenis === 'silabus' ? 8 : 9, opsi: { columnStyles: cs, styles: b.kolom.length > 12 ? { fontSize: 6.5, cellPadding: 0.8, halign: 'center', textColor: [17, 24, 39], lineColor: [90, 90, 90], lineWidth: 0.15 } : undefined } });
     }
     if (b.tipe === 'jadwal') {
       if (!v || !v.bulan || !v.bulan.length) return this._paragraf(c, '(Kalender pendidikan belum diisi Admin)');
@@ -156,7 +156,7 @@ var Cetak = {
       c.d.setFont('helvetica', 'bold').setFontSize(13); c.d.text(self.bersih(o.judul), c.W / 2, c.y, { align: 'center' });
       if (o.sub) { c.d.setFont('helvetica', 'normal').setFontSize(9.5); c.d.text(self.bersih(o.sub), c.W / 2, c.y + 5.5, { align: 'center' }); c.y += 5; } c.y += 7;
       var cs = {}; o.kolom.forEach(function (k, i) { if (k[2]) cs[i] = { cellWidth: c.lebar * k[2] / 100 }; });
-      self._tabel(c, [o.kolom.map(function (k) { return k[1]; })], o.baris.map(function (r) { return o.kolom.map(function (k) { return String(r[k[0]] == null ? '' : r[k[0]]); }); }), { ukuran: 8.5, opsi: { columnStyles: cs } });
+      self._tabel(c, [o.kolom.map(function (k) { return k[1]; })], o.baris.map(function (r) { return o.kolom.map(function (k) { return String(r[k[0]] == null ? '' : r[k[0]]); }); }), { ukuran: o.ukuran || 8.5, opsi: { columnStyles: cs, styles: { fontSize: o.ukuran || 8.5, cellPadding: o.ukuran ? 0.9 : 1.6, textColor: [17, 24, 39], lineColor: [90, 90, 90], lineWidth: 0.15, valign: 'top', overflow: 'linebreak' } } });
       self._ttd(c, { jenis: 'lap', pemilik_nama: ME.nama, _nipGuru: ME.nip }, cfg, '');
       self._kaki(c, (cfg.sekolah || '') + ' • Dicetak ' + SKEMA.tglIndo(hariIni()) + ' • SI-PERAK AI', 1);
       c.d.save(self.namaBerkas(o.judul, 'pdf'));
@@ -240,6 +240,130 @@ var Cetak = {
     return this.siapXlsx().then(function () { return file.arrayBuffer(); }).then(function (buf) {
       var wb = XLSX.read(buf, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
       return XLSX.utils.sheet_to_json(ws, { defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
+    });
+  },
+  /* ------------------------------ Kalender Pendidikan resmi ------------------------------ */
+  /** Baca berkas Kaldik Disdik: temukan tabel "Rincian Kalender Pendidikan" (kolom TGL & URAIAN) dan tahun pelajaran. */
+  bacaKaldik: function (file) {
+    return this.siapXlsx().then(function () { return file.arrayBuffer(); }).then(function (buf) {
+      var wb = XLSX.read(buf, { type: 'array' }), hasil = { tahun: '', baris: [], sheet: '' };
+      wb.SheetNames.forEach(function (nama) {
+        if (hasil.baris.length) return;
+        var aoa = XLSX.utils.sheet_to_json(wb.Sheets[nama], { header: 1, raw: false, defval: '' });
+        aoa.forEach(function (r) { r.forEach(function (v) { var m = String(v).match(/TAHUN\s+(?:AJARAN|PELAJARAN)\s*(\d{4})\s*\/\s*(\d{4})/i); if (m && !hasil.tahun) hasil.tahun = m[1] + '/' + m[2]; }); });
+        for (var i = 0; i < aoa.length && !hasil.baris.length; i++) {
+          var r = aoa[i], cu = -1, ct = -1;
+          r.forEach(function (v, j) { var s = String(v).toUpperCase(); if (/URAIAN/.test(s) && cu < 0) cu = j; if (/^TGL|TANGGAL/.test(s.trim()) && ct < 0) ct = j; });
+          if (cu < 0 || ct < 0) continue;
+          for (var k = i + 1, kosong = 0; k < aoa.length && kosong < 3; k++) {
+            var tg = String(aoa[k][ct] || '').trim(), ur = String(aoa[k][cu] || '').trim(), no = String(aoa[k][Math.min(ct, cu) - 1] || '').trim();
+            if (/^note/i.test(no) || /^note/i.test(tg)) break;
+            if (!tg && !ur) { kosong++; continue; } kosong = 0;
+            if (ur) hasil.baris.push({ tanggal: tg, uraian: ur.replace(/\s+/g, ' ') });
+          }
+          hasil.sheet = nama;
+        }
+      });
+      // Sheet "Analisis Kalender Pendidikan" (bila ada) → jumlah hari libur per bulan untuk cek silang
+      hasil.analisis = {};
+      wb.SheetNames.forEach(function (nama) {
+        var aoa = XLSX.utils.sheet_to_json(wb.Sheets[nama], { header: 1, raw: true, defval: '' }), cb = -1;
+        aoa.forEach(function (r) {
+          if (cb < 0) r.forEach(function (v, j) { if (String(v).trim().toUpperCase() === 'BULAN') cb = j; });
+          if (cb < 0) return; var bl = String(r[cb] || '').trim(), m = bl.match(/^([A-Za-z]+)\s+(\d{4})$/);
+          if (!m || SKEMA.BULAN.map(function (x) { return x.toLowerCase(); }).indexOf(m[1].toLowerCase()) < 0) return;
+          var n = function (i) { var v = Number(r[cb + i]); return isFinite(v) ? v : 0; };
+          hasil.analisis[m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() + ' ' + m[2]] = { nasional: n(4), khusus: n(5), semester: n(6), akhir: n(7), cuti: n(8) };
+        });
+      });
+      return hasil;
+    });
+  },
+  /** PDF Kalender Pendidikan format resmi: hlm. 1 kalender 12 bulan berwarna + rincian; hlm. 2 analisis + minggu efektif. */
+  pdfKaldik: function (d) {
+    var self = this;
+    return this.siapPdf().then(function () {
+      var cfg = BOOT.cfg, doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), W = 297, M = 8, bs = self.bersih;
+      var hexRgb = function (h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+      var kepala = function (j1) {
+        doc.setTextColor(17, 24, 39).setFont('helvetica', 'bold').setFontSize(12.5); doc.text(j1, W / 2, 11, { align: 'center' });
+        doc.setFontSize(10); doc.text(bs(String(cfg.sekolah || '').toUpperCase() + (cfg.kabupaten ? ' - ' + cfg.kabupaten.toUpperCase() : '')), W / 2, 16, { align: 'center' });
+        doc.text('TAHUN PELAJARAN ' + d.tahun, W / 2, 21, { align: 'center' });
+      };
+      kepala('KALENDER PENDIDIKAN');
+      var gx = M, gw = 176, bw = (gw - 8) / 3, lab = 13, kw = (bw - lab) / 6, rh = 3.7, th = 4.6, by0 = 26, gap = 3.2;
+      d.bulan.forEach(function (b, i) {
+        var x = gx + (i % 3) * (bw + 4), y = by0 + Math.floor(i / 3) * (th + 7 * rh + gap), mat = matriksBulan(b);
+        doc.setFillColor(232, 238, 249).setDrawColor(150, 150, 150).setLineWidth(0.15); doc.rect(x, y, bw, th, 'FD');
+        doc.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(11, 31, 75); doc.text(b.nama.toUpperCase() + ' ' + b.tahun, x + bw / 2, y + 3.2, { align: 'center' });
+        mat.forEach(function (baris, di) {
+          var yy = y + th + di * rh; doc.setFont('helvetica', 'bold').setFontSize(5.6).setTextColor(55, 65, 81); doc.rect(x, yy, lab, rh); doc.text(NAMA_HARI[di], x + 1, yy + 2.6);
+          baris.forEach(function (h, ki) {
+            var xx = x + lab + ki * kw, w = h ? warnaHari(h) : null;
+            if (w) { doc.setFillColor.apply(doc, hexRgb(w.warna)); doc.rect(xx, yy, kw, rh, 'FD'); } else doc.rect(xx, yy, kw, rh);
+            if (h) { var tc = w ? hexRgb(w.teks === '#fff' ? '#ffffff' : '#111111') : [17, 24, 39]; doc.setTextColor.apply(doc, tc).setFont('helvetica', h.ket.length && !w ? 'bolditalic' : 'bold').setFontSize(6.3); doc.text(String(h.tgl), xx + kw / 2, yy + 2.65, { align: 'center' }); }
+          });
+          for (var ki = baris.length; ki < 6; ki++) doc.rect(x + lab + ki * kw, yy, kw, rh);
+        });
+      });
+      // legenda
+      var ly = by0 + 4 * (th + 7 * rh + gap) + 1, leg = [SKEMA.WARNA_AKHIR_PEKAN].concat(SKEMA.JENIS_KAL.filter(function (j) { return SKEMA.KAL[j].warna; }).map(function (j) { return SKEMA.KAL[j]; }));
+      doc.setFont('helvetica', 'bold').setFontSize(7).setTextColor(17, 24, 39); doc.text('Keterangan:', gx, ly + 2.5);
+      leg.forEach(function (k, i) { var x = gx + 18 + (i % 4) * 39.5, y = ly + Math.floor(i / 4) * 4.4; doc.setFillColor.apply(doc, hexRgb(k.warna)); doc.setDrawColor(120, 120, 120); doc.rect(x, y, 3.4, 3.2, 'FD'); doc.setFont('helvetica', 'normal').setFontSize(6.2).setTextColor(17, 24, 39); doc.text(bs(k.label).slice(0, 34), x + 4.6, y + 2.5); });
+      // rincian
+      var rx = gx + gw + 5;
+      doc.setFont('helvetica', 'bold').setFontSize(8.5); doc.text('RINCIAN KALENDER PENDIDIKAN', rx + (W - M - rx) / 2, by0 + 2, { align: 'center' });
+      doc.autoTable({ startY: by0 + 4, margin: { left: rx, right: M, top: 26, bottom: 10 }, theme: 'grid', head: [['NO', 'TGL, BULAN, DAN THN', 'URAIAN KEGIATAN']],
+        body: d.rincian.map(function (r) { return [String(r.no), bs(r.tanggal), bs(r.uraian)]; }),
+        styles: { font: 'helvetica', fontSize: 6.2, cellPadding: 0.9, textColor: [17, 24, 39], lineColor: [120, 120, 120], lineWidth: 0.12 }, headStyles: { fillColor: [232, 238, 249], textColor: [17, 24, 39], fontStyle: 'bold', halign: 'center' },
+        columnStyles: { 0: { cellWidth: 7, halign: 'center' }, 1: { cellWidth: 30 } } });
+      // halaman 2: analisis
+      doc.addPage(); kepala('ANALISIS KALENDER PENDIDIKAN');
+      doc.setFont('helvetica', 'normal').setFontSize(8.5); doc.text('PERINCIAN JUMLAH MINGGU DAN HARI EFEKTIF KALENDER AKADEMIK JENJANG SD', W / 2, 25.5, { align: 'center' });
+      var K = SKEMA.KOLOM_ANALISIS, angka = K.slice(2), body = [], no = 0, gabung = {};
+      d.analisis.forEach(function (m, si) {
+        if (!m.ok) { body.push([{ content: bs(m.peringatan), colSpan: 21 }]); return; }
+        m.bulan.forEach(function (b) { no++; body.push([String(no), b.nama + ' ' + b.tahun].concat(angka.map(function (k) { return String(b[k[0]]); }))); });
+        body.push([{ content: 'JUMLAH SEMESTER ' + (si ? 'GENAP' : 'GANJIL'), colSpan: 2, styles: { fontStyle: 'bold', halign: 'left' } }].concat(angka.map(function (k) { gabung[k[0]] = (gabung[k[0]] || 0) + (m.total[k[0]] || 0); return { content: String(m.total[k[0]]), styles: { fontStyle: 'bold' } }; })));
+      });
+      if (d.analisis[0].ok && d.analisis[1].ok) body.push([{ content: 'JUMLAH', colSpan: 2, styles: { fontStyle: 'bold' } }].concat(angka.map(function (k) { return { content: String(Math.round(gabung[k[0]] * 10) / 10), styles: { fontStyle: 'bold' } }; })));
+      var h1 = [{ content: 'No', rowSpan: 2 }, { content: 'BULAN', rowSpan: 2 }, { content: 'Jumlah Hari', rowSpan: 2 }, { content: 'HARI LIBUR', colSpan: 8 }, { content: 'KEGIATAN KHUSUS SEKOLAH (HETB)', colSpan: 6 }, { content: 'Jumlah Hari Efektif Sekolah', rowSpan: 2 }, { content: 'Jumlah Hari Efektif Belajar', rowSpan: 2 }, { content: 'Jumlah Minggu Efektif Sekolah', rowSpan: 2 }, { content: 'Jumlah Minggu Efektif', rowSpan: 2 }];
+      var h2 = ['Sabtu', 'Minggu', 'Umum/ Nasional', 'Puasa/ Idul Fitri', 'Semester', 'Akhir Tahun Pelajaran', 'Khusus', 'JUMLAH', 'Awal Masuk Sekolah', 'MPLS', 'Formatif/ Sumatif', 'Pembagian Rapor', 'Lain-lain', 'JUMLAH'];
+      var h3 = K.map(function (k, i) { return '(' + (i + 1) + ')'; }), cs = { 0: { cellWidth: 8 }, 1: { cellWidth: 26, halign: 'left' } };
+      doc.autoTable({ startY: 29, margin: { left: M + 4, right: M + 4, top: 26, bottom: 12 }, theme: 'grid', head: [h1, h2, h3], body: body, columnStyles: cs,
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 1, halign: 'center', valign: 'middle', textColor: [17, 24, 39], lineColor: [90, 90, 90], lineWidth: 0.15 }, headStyles: { fillColor: [232, 238, 249], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 6.5 } });
+      var y = doc.lastAutoTable.finalY + 8;
+      doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(17, 24, 39);
+      var catat = ['Hari Efektif Sekolah = Jumlah Hari - Hari Libur; Hari Efektif Belajar = Hari Efektif Sekolah - Kegiatan Khusus Sekolah (HETB).', 'Minggu Efektif = Hari Efektif Belajar : ' + d.hariBelajar + ' hari belajar per minggu. Sumber tanggal: Kalender Pendidikan yang diisi Admin.'];
+      catat.forEach(function (l, i) { doc.text(bs(l), M + 4, y + i * 4.5); });
+      var xr = W - M - 50, yt = Math.min(y + 4, 160), tgl = SKEMA.tglIndo(hariIni());
+      doc.text(bs((cfg.kota || cfg.kecamatan || '') + ', ' + tgl), xr, yt, { align: 'center' }); doc.text('Kepala ' + bs(cfg.sekolah || 'Sekolah'), xr, yt + 5, { align: 'center' });
+      doc.setFont('helvetica', 'bold'); doc.text(bs(cfg.kepsek || '................................'), xr, yt + 26, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.text('NIP. ' + bs(cfg.nipKepsek || '..........................'), xr, yt + 31, { align: 'center' });
+      var n = doc.getNumberOfPages(); for (var i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(120, 128, 150); doc.text(bs((cfg.sekolah || '') + ' • SI-PERAK AI'), M, 205); doc.text('Halaman ' + i + ' dari ' + n, W - M, 205, { align: 'right' }); }
+      doc.save(self.namaBerkas('Kalender Pendidikan ' + d.tahun.replace('/', '-') + ' ' + (cfg.sekolah || ''), 'pdf'));
+    });
+  },
+  /** Excel Kalender Pendidikan: sheet Kalender (tata letak resmi 4×3 bulan + rincian) dan sheet Analisis. */
+  excelKaldik: function (d) {
+    var self = this;
+    return this.siapXlsx().then(function () {
+      var cfg = BOOT.cfg, A = [], set = function (r, c, v) { while (A.length <= r) A.push([]); A[r][c] = v; };
+      set(0, 1, 'KALENDER PENDIDIKAN'); set(1, 1, String(cfg.sekolah || '').toUpperCase()); set(2, 1, 'TAHUN PELAJARAN ' + d.tahun);
+      set(0, 24, 'RINCIAN KALENDER PENDIDIKAN'); set(4, 24, 'NO'); set(4, 25, 'TGL, BULAN, DAN THN'); set(4, 26, 'URAIAN KEGIATAN'); set(4, 27, 'KATEGORI');
+      d.bulan.forEach(function (b, i) {
+        var r0 = 4 + Math.floor(i / 3) * 9, c0 = 1 + (i % 3) * 8, mat = matriksBulan(b);
+        set(r0, c0, b.nama.toUpperCase() + ' ' + b.tahun);
+        mat.forEach(function (baris, di) { set(r0 + 1 + di, c0, NAMA_HARI[di]); baris.forEach(function (h, ki) { if (h) set(r0 + 1 + di, c0 + 1 + ki, h.jenis && h.jenis !== 'akhir pekan' && h.jenis !== 'luar' ? h.tgl + '*' : h.tgl); }); });
+      });
+      d.rincian.forEach(function (r, i) { set(5 + i, 24, r.no); set(5 + i, 25, r.tanggal); set(5 + i, 26, r.uraian); set(5 + i, 27, r.jenis); });
+      var lr = 4 + 4 * 9 + 1; set(lr, 1, 'Keterangan: tanda * = tanggal kegiatan/libur (lihat Rincian). Warna kategori tersedia pada cetak PDF.');
+      for (var i = 0; i < A.length; i++) for (var j = 0; j < (A[i] || []).length; j++) if (A[i][j] === undefined) A[i][j] = '';
+      var ws1 = XLSX.utils.aoa_to_sheet(A); ws1['!cols'] = []; for (var c = 0; c < 28; c++) ws1['!cols'].push({ wch: c === 25 ? 26 : c === 26 ? 44 : c === 27 ? 24 : [1, 9, 17].indexOf(c) > -1 ? 10 : 4.5 });
+      var K = SKEMA.KOLOM_ANALISIS, B = [['PERINCIAN JUMLAH MINGGU DAN HARI EFEKTIF KALENDER AKADEMIK'], ['JENJANG SD — ' + String(cfg.sekolah || '').toUpperCase()], ['TAHUN PELAJARAN ' + d.tahun], [], K.map(function (k) { return k[1]; }), K.map(function (k, i) { return '(' + (i + 1) + ')'; })], no = 0;
+      d.analisis.forEach(function (m, si) { if (!m.ok) { B.push([m.peringatan]); return; } m.bulan.forEach(function (b) { no++; B.push([no, b.nama + ' ' + b.tahun].concat(K.slice(2).map(function (k) { return b[k[0]]; }))); }); B.push(['', 'JUMLAH SEMESTER ' + (si ? 'GENAP' : 'GANJIL')].concat(K.slice(2).map(function (k) { return m.total[k[0]]; }))); });
+      var ws2 = XLSX.utils.aoa_to_sheet(B); ws2['!cols'] = K.map(function (k, i) { return { wch: i === 1 ? 18 : 10 }; });
+      var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws1, 'Kalender Pendidikan'); XLSX.utils.book_append_sheet(wb, ws2, 'Analisis Kalender Pendidikan');
+      XLSX.writeFile(wb, self.namaBerkas('Kalender Pendidikan ' + d.tahun.replace('/', '-'), 'xlsx'));
     });
   },
   /** Tombol ekspor standar untuk tabel laporan. */
